@@ -10,7 +10,44 @@
     </div>
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
     <p class="notice error" th:if="${error}" th:text="${error}" role="alert"></p>
-    <section class="panel empty-state" th:if="${items.isEmpty()}">
+    <form class="panel activity-filters" th:action="@{/admin/activities}" th:object="${filter}" method="get" aria-label="筛选活动">
+        <div class="filter-fields">
+            <label class="field">
+                <span>状态</span>
+                <select th:field="*{status}" th:errorclass="invalid">
+                    <option value="">全部状态</option>
+                    <option th:each="status : ${statuses}" th:value="${status.name()}" th:text="${status.label()}"></option>
+                </select>
+                <small class="field-error" th:errors="*{status}"></small>
+            </label>
+            <label class="field">
+                <span>活动类型</span>
+                <select th:field="*{typeId}" th:errorclass="invalid">
+                    <option value="">全部类型</option>
+                    <option th:each="type : ${types}" th:value="${type.id()}" th:text="${type.name()}"></option>
+                </select>
+                <small class="field-error" th:errors="*{typeId}"></small>
+            </label>
+            <label class="field">
+                <span>举办日期起</span>
+                <input type="date" th:field="*{fromDate}" th:errorclass="invalid">
+                <small class="field-error" th:errors="*{fromDate}"></small>
+            </label>
+            <label class="field">
+                <span>举办日期止</span>
+                <input type="date" th:field="*{toDate}" th:errorclass="invalid">
+                <small class="field-error" th:errors="*{toDate}"></small>
+            </label>
+        </div>
+        <div class="page-actions">
+            <button type="submit" class="button button-primary">筛选</button>
+            <a class="button button-secondary" th:href="@{/admin/activities}">清除筛选</a>
+        </div>
+    </form>
+    <section class="panel empty-state" th:if="${!filterInvalid and items.isEmpty() and filtered}">
+        <h2>没有符合筛选条件的活动</h2>
+    </section>
+    <section class="panel empty-state" th:if="${!filterInvalid and items.isEmpty() and !filtered}">
         <h2>还没有活动</h2>
         <p>创建活动草稿，准备好后即可发布海报。</p>
         <a class="button button-secondary" th:href="@{/admin/activities/new}">创建第一场活动</a>

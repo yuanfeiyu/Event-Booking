@@ -56,12 +56,29 @@ class ActivityAdminController {
     }
 
     @GetMapping("/admin/activities")
-    String list(Model model) {
-        List<Activity> saved = activities.list();
-        LocalDateTime now = CampusActivitiesApplication.campusTime(clock);
-        model.addAttribute("items", saved.stream()
-                .map(activity -> new ListItem(activity, activity.statusAt(now), activity.canPublishAt(now)))
-                .toList());
+    String list(@ModelAttribute("filter") ActivityListFilter filter, BindingResult errors, Model model) {
+        var types = activities.types();
+        if (filter.typeId() != null && types.stream().noneMatch(type -> type.id() == filter.typeId())) {
+            errors.rejectValue("typeId", "unknownType", "请选择有效的活动类型");
+        }
+        if (filter.hasReversedDates()) {
+            errors.rejectValue("toDate", "reversedDates", "结束日期不能早于开始日期");
+        }
+
+        List<ListItem> items = List.of();
+        if (!errors.hasErrors()) {
+            LocalDateTime now = CampusActivitiesApplication.campusTime(clock);
+            items = activities.list().stream()
+                    .map(activity -> new ListItem(activity, activity.statusAt(now), activity.canPublishAt(now)))
+                    .filter(item -> filter.matches(item.activity(), item.status()))
+                    .toList();
+        }
+
+        model.addAttribute("items", items);
+        model.addAttribute("types", types);
+        model.addAttribute("statuses", Activity.Status.values());
+        model.addAttribute("filterInvalid", errors.hasErrors());
+        model.addAttribute("filtered", filter.hasCriteria());
         return "admin/activities";
     }
 
