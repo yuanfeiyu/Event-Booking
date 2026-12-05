@@ -14,9 +14,9 @@
         <dl class="activity-details">
             <div>
                 <dt>签到窗口</dt>
-                <dd><time th:text="${#temporals.format(attendanceOpensAt, 'yyyy年MM月dd日 HH:mm')}"></time>
+                <dd><time th:text="${@activityTimeDisplay.format(attendanceOpensAt)}"></time>
                     <span class="date-separator">至</span>
-                    <time th:text="${#temporals.format(activity.endsAt(), 'yyyy年MM月dd日 HH:mm')}"></time></dd>
+                    <time th:text="${@activityTimeDisplay.format(activity.endsAt())}"></time></dd>
             </div>
             <div><dt>时区</dt><dd>北京时间</dd></div>
             <div><dt>活动地点</dt><dd th:text="${activity.venue()}"></dd></div>

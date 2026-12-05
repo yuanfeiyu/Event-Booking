@@ -64,14 +64,18 @@ class ActivityEditingWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("图书馆报告厅")))
                 .andExpect(content().string(containsString(links.title())))
-                .andExpect(content().string(containsString("2026-12-10T14:00")));
-        web.perform(activityForm(editPath, links.title(), "新报告厅", ORIGINAL, 2))
+                .andExpect(content().string(containsString("2026-12-10T14:00")))
+                .andExpect(content().string(containsString("当前已报名 0 人")));
+        var changedTimes = new Schedule(ORIGINAL.start(), ORIGINAL.end(), "2026-12-10T12:15:10.123456");
+        web.perform(activityForm(editPath, links.title(), "新报告厅", changedTimes, 2))
                 .andExpect(redirectedUrl(links.details()));
 
         web.perform(get(links.poster())).andExpect(status().isOk())
-                .andExpect(content().string(containsString("新报告厅")));
+                .andExpect(content().string(containsString("新报告厅")))
+                .andExpect(content().string(containsString("12:15:10.123456")));
         web.perform(get(links.registration())).andExpect(status().isOk())
-                .andExpect(content().string(containsString("新报告厅")));
+                .andExpect(content().string(containsString("新报告厅")))
+                .andExpect(content().string(containsString("12:15:10.123456")));
     }
 
     private ActivityLinks publishActivity() throws Exception {

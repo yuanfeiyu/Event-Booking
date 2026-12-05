@@ -40,6 +40,8 @@
                 <label class="field">
                     <span>人数上限</span>
                     <input type="number" th:field="*{capacity}" th:errorclass="invalid" min="1" max="2147483647" step="1" required>
+                    <small class="field-help" th:if="${editingActivity != null}"
+                           th:text="|当前已报名 ${editingActivity.registrationCount()} 人|"></small>
                     <small class="field-error" th:errors="*{capacity}"></small>
                 </label>
             </div>
@@ -51,17 +53,17 @@
                 <div class="form-grid">
                     <div class="field">
                         <span>活动开始时间</span>
-                        <time th:text="${#temporals.format(editingActivity.startsAt(), 'yyyy年MM月dd日 HH:mm:ss')}"></time>
+                        <time th:text="${@activityTimeDisplay.format(editingActivity.startsAt())}"></time>
                         <input type="hidden" name="startsAt" th:value="${editingActivity.startsAt()}">
                     </div>
                     <div class="field">
                         <span>活动结束时间</span>
-                        <time th:text="${#temporals.format(editingActivity.endsAt(), 'yyyy年MM月dd日 HH:mm:ss')}"></time>
+                        <time th:text="${@activityTimeDisplay.format(editingActivity.endsAt())}"></time>
                         <input type="hidden" name="endsAt" th:value="${editingActivity.endsAt()}">
                     </div>
                     <div class="field">
                         <span>报名截止时间</span>
-                        <time th:text="${#temporals.format(editingActivity.registrationDeadline(), 'yyyy年MM月dd日 HH:mm:ss')}"></time>
+                        <time th:text="${@activityTimeDisplay.format(editingActivity.registrationDeadline())}"></time>
                         <input type="hidden" name="registrationDeadline" th:value="${editingActivity.registrationDeadline()}">
                     </div>
                 </div>
