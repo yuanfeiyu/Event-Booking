@@ -75,7 +75,7 @@ class ActivityAdminController {
 
     @GetMapping("/admin/activities/{id}/delete")
     String confirmDeletion(@PathVariable long id, Model model) {
-        model.addAttribute("activity", requireActiveActivity(id));
+        model.addAttribute("activity", requireNonDeletedActivity(id));
         return "admin/activity-delete";
     }
 
@@ -120,7 +120,7 @@ class ActivityAdminController {
 
     @GetMapping("/admin/activities/{id}/edit")
     String editActivity(@PathVariable long id, Model model) {
-        Activity activity = requireActiveActivity(id);
+        Activity activity = requireNonDeletedActivity(id);
         var form = new ActivityForm(
                 activity.title(), activity.typeId(), activity.description(), activity.venue(),
                 activity.startsAt(), activity.endsAt(), activity.registrationDeadline(), activity.capacity());
@@ -153,7 +153,7 @@ class ActivityAdminController {
                                 result.registrationCount(), result.registrationCount()));
             }
         }
-        return editPage(requireActiveActivity(id), form, types, model);
+        return editPage(requireNonDeletedActivity(id), form, types, model);
     }
 
     private String editPage(
@@ -165,7 +165,7 @@ class ActivityAdminController {
         return "admin/activity-form";
     }
 
-    private Activity requireActiveActivity(long id) {
+    private Activity requireNonDeletedActivity(long id) {
         return activities.find(id).filter(activity -> !activity.deleted())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
@@ -175,7 +175,7 @@ class ActivityAdminController {
         if (activities.publish(id, CampusActivitiesApplication.campusTime(clock))) {
             redirect.addFlashAttribute("notice", "活动已发布。");
         } else {
-            Activity activity = requireActiveActivity(id);
+            Activity activity = requireNonDeletedActivity(id);
             if (activity.publishedAt() == null) {
                 redirect.addFlashAttribute("error", "报名截止时间已到，无法发布。");
             } else {

@@ -1,6 +1,7 @@
 package com.campus.activities;
 
 import java.time.Clock;
+import java.util.Optional;
 
 import jakarta.validation.Valid;
 
@@ -30,7 +31,7 @@ class AttendanceController {
     @GetMapping("/attendance/{publicId}")
     String attendance(@PathVariable String publicId, Model model) {
         model.addAttribute("attendance", new AttendanceForm(null));
-        return attendancePage(publicId, model, false);
+        return attendancePage(activities.findPublished(publicId), model);
     }
 
     @PostMapping("/attendance/{publicId}")
@@ -43,7 +44,7 @@ class AttendanceController {
             switch (attendance.checkIn(publicId, form.mobile())) {
                 case CHECKED_IN -> {
                     model.addAttribute("attendanceNotice", "签到成功。");
-                    return attendancePage(publicId, model, true);
+                    return attendancePage(activities.findPublishedForReceipt(publicId), model);
                 }
                 case ALREADY_CHECKED_IN -> model.addAttribute("attendanceNotice", "该手机号已签到。");
                 case NOT_STARTED -> model.addAttribute("attendanceProblem", "签到未开始。");
@@ -52,11 +53,10 @@ class AttendanceController {
                 case UNAVAILABLE -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             }
         }
-        return attendancePage(publicId, model, false);
+        return attendancePage(activities.findPublished(publicId), model);
     }
 
-    private String attendancePage(String publicId, Model model, boolean recorded) {
-        var published = recorded ? activities.findPublishedForReceipt(publicId) : activities.findPublished(publicId);
+    private String attendancePage(Optional<Activity> published, Model model) {
         Activity activity = published.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var now = CampusActivitiesApplication.campusTime(clock);
         var status = AttendanceWindow.at(activity.startsAt(), activity.endsAt(), now);

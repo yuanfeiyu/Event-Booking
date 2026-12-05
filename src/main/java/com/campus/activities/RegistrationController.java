@@ -1,6 +1,7 @@
 package com.campus.activities;
 
 import java.time.Clock;
+import java.util.Optional;
 
 import jakarta.validation.Valid;
 
@@ -33,7 +34,7 @@ class RegistrationController {
     @GetMapping("/registration/{publicId}")
     String registration(@PathVariable String publicId, Model model) {
         model.addAttribute("registration", new RegistrationForm(null, null, null));
-        return registrationPage(publicId, model, false);
+        return registrationPage(activities.findPublished(publicId), model);
     }
 
     @PostMapping("/registration/{publicId}")
@@ -46,7 +47,7 @@ class RegistrationController {
             switch (service.register(publicId, form)) {
                 case REGISTERED -> {
                     model.addAttribute("registrationNotice", "报名成功。");
-                    return registrationPage(publicId, model, true);
+                    return registrationPage(activities.findPublishedForReceipt(publicId), model);
                 }
                 case ALREADY_REGISTERED -> model.addAttribute("registrationNotice", "该手机号已报名。");
                 case FULL -> model.addAttribute("registrationProblem", "本场活动已满员。");
@@ -55,11 +56,10 @@ class RegistrationController {
                 case UNAVAILABLE -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             }
         }
-        return registrationPage(publicId, model, false);
+        return registrationPage(activities.findPublished(publicId), model);
     }
 
-    private String registrationPage(String publicId, Model model, boolean recorded) {
-        var published = recorded ? activities.findPublishedForReceipt(publicId) : activities.findPublished(publicId);
+    private String registrationPage(Optional<Activity> published, Model model) {
         Activity activity = published.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Activity.Status status = activity.statusAt(CampusActivitiesApplication.campusTime(clock));
         boolean full = activity.registrationCount() >= activity.capacity();
