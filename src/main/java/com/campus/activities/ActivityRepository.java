@@ -1,0 +1,95 @@
+package com.campus.activities;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class ActivityRepository {
+
+    private static final String SELECT_ACTIVITY = """
+            SELECT a.id, a.public_id, t.name AS type_name, a.title, a.description, a.venue,
+                   a.starts_at, a.ends_at, a.registration_deadline, a.capacity, a.published_at
+            FROM activities a
+            JOIN activity_types t ON t.id = a.type_id
+            """;
+
+    private static final RowMapper<Activity> ACTIVITY_ROW = (row, rowNumber) -> new Activity(
+            row.getLong("id"),
+            row.getString("public_id"),
+            row.getString("type_name"),
+            row.getString("title"),
+            row.getString("description"),
+            row.getString("venue"),
+            row.getObject("starts_at", LocalDateTime.class),
+            row.getObject("ends_at", LocalDateTime.class),
+            row.getObject("registration_deadline", LocalDateTime.class),
+            row.getInt("capacity"),
+            row.getObject("published_at", LocalDateTime.class));
+
+    private final JdbcClient database;
+
+    ActivityRepository(JdbcClient database) {
+        this.database = database;
+    }
+
+    List<Activity> list() {
+        return database.sql(SELECT_ACTIVITY + "ORDER BY a.id DESC").query(ACTIVITY_ROW).list();
+    }
+
+    Optional<Activity> find(long id) {
+        return database.sql(SELECT_ACTIVITY + "WHERE a.id = :id")
+                .param("id", id)
+                .query(ACTIVITY_ROW)
+                .optional();
+    }
+
+    Optional<Activity> findPublished(String publicId) {
+        return database.sql(SELECT_ACTIVITY + "WHERE a.public_id = :publicId AND a.published_at IS NOT NULL")
+                .param("publicId", publicId)
+                .query(ACTIVITY_ROW)
+                .optional();
+    }
+
+    List<ActivityType> types() {
+        return database.sql("SELECT id, name FROM activity_types ORDER BY id")
+                .query((row, number) -> new ActivityType(row.getLong("id"), row.getString("name")))
+                .list();
+    }
+
+    void create(ActivityForm form) {
+        database.sql("""
+                INSERT INTO activities (
+                    public_id, type_id, title, description, venue, starts_at, ends_at, registration_deadline, capacity
+                ) VALUES (:publicId, :typeId, :title, :description, :venue, :startsAt, :endsAt, :deadline, :capacity)
+                """)
+                .param("publicId", UUID.randomUUID().toString())
+                .param("typeId", form.typeId())
+                .param("title", form.title().strip())
+                .param("description", form.description().strip())
+                .param("venue", form.venue().strip())
+                .param("startsAt", form.startsAt())
+                .param("endsAt", form.endsAt())
+                .param("deadline", form.registrationDeadline())
+                .param("capacity", form.capacity())
+                .update();
+    }
+
+    boolean publish(long id, LocalDateTime time) {
+        return database.sql("""
+                UPDATE activities
+                SET published_at = :time
+                WHERE id = :id AND published_at IS NULL AND registration_deadline > :time
+                """)
+                .param("id", id)
+                .param("time", time)
+                .update() == 1;
+    }
+
+    record ActivityType(long id, String name) {}
+}

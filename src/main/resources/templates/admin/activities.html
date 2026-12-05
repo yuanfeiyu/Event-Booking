@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('活动管理')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: admin-header}"></header>
+<main class="shell workspace">
+    <div class="page-heading">
+        <h1>活动管理</h1>
+        <a class="button button-primary" th:href="@{/admin/activities/new}"><span aria-hidden="true">＋</span> 创建活动</a>
+    </div>
+    <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+    <p class="notice error" th:if="${error}" th:text="${error}" role="alert"></p>
+    <section class="panel empty-state" th:if="${items.isEmpty()}">
+        <h2>还没有活动</h2>
+        <p>创建活动草稿，准备好后即可发布海报。</p>
+        <a class="button button-secondary" th:href="@{/admin/activities/new}">创建第一场活动</a>
+    </section>
+    <section class="panel table-scroll" th:unless="${items.isEmpty()}" aria-label="活动列表">
+        <table>
+            <thead>
+            <tr><th scope="col">活动</th><th scope="col">举办时间</th><th scope="col">状态</th><th scope="col">发布时间</th><th scope="col">操作</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${items}" th:with="activity=${item.activity()}">
+                <td class="activity-cell">
+                    <strong th:text="${activity.title()}"></strong>
+                    <span th:text="|${activity.typeName()} · ${activity.venue()}|"></span>
+                </td>
+                <td class="nowrap">
+                    <span th:text="${#temporals.format(activity.startsAt(), 'yyyy年MM月dd日')}"></span>
+                    <span class="muted display-block" th:text="|${#temporals.format(activity.startsAt(), 'HH:mm')} – ${#temporals.format(activity.endsAt(), 'MM月dd日 HH:mm')}|"></span>
+                </td>
+                <td><span class="status" th:classappend="${item.status().name() == 'OPEN'} ? 'status-open'" th:text="${item.status().label()}"></span></td>
+                <td class="nowrap muted" th:text="${activity.publishedAt() == null ? '—' : #temporals.format(activity.publishedAt(), 'MM月dd日 HH:mm')}"></td>
+                <td class="nowrap">
+                    <form th:if="${item.canPublish()}" th:action="@{/admin/activities/{id}/publish(id=${activity.id()})}" method="post">
+                        <button class="button button-small button-secondary" type="submit">发布海报</button>
+                    </form>
+                    <a th:if="${activity.publishedAt() != null}" class="button button-small button-secondary"
+                       th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
+                    <span class="muted" th:if="${activity.publishedAt() == null and !item.canPublish()}">报名截止已过</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

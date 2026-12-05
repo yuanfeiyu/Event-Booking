@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="poster-hero" th:fragment="hero(activity, status)">
+    <div class="poster-tags">
+        <span class="poster-type" th:text="${activity.typeName()}"></span>
+        <span class="status" th:classappend="${status.name() == 'OPEN'} ? 'status-open'" th:text="${status.label()}"></span>
+    </div>
+    <h1 th:text="${activity.title()}"></h1>
+</div>
+<dl class="activity-details" th:fragment="details(activity)">
+    <div>
+        <dt>活动时间</dt>
+        <dd><time th:text="${#temporals.format(activity.startsAt(), 'yyyy年MM月dd日 HH:mm')}"></time>
+            <span class="date-separator">至</span> <time th:text="${#temporals.format(activity.endsAt(), 'MM月dd日 HH:mm')}"></time></dd>
+    </div>
+    <div><dt>活动地点</dt><dd th:text="${activity.venue()}"></dd></div>
+    <div><dt>报名截止</dt><dd><time th:text="${#temporals.format(activity.registrationDeadline(), 'MM月dd日 HH:mm')}"></time></dd></div>
+    <div><dt>人数上限</dt><dd th:text="|${activity.capacity()} 人|"></dd></div>
+</dl>
+</body>
+</html>

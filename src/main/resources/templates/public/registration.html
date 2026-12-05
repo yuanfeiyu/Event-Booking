@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('报名入口')}"></head>
+<body class="public-page">
+<header th:replace="~{fragments/layout :: public-header}"></header>
+<main class="shell shell-public poster">
+    <div th:replace="~{fragments/activity :: hero(${activity}, ${status})}"></div>
+    <section class="registration-content" aria-labelledby="registration-heading">
+        <h2 id="registration-heading">报名入口</h2>
+        <p th:if="${status.name() == 'CLOSED'}" class="notice">本场活动的报名已截止。</p>
+        <p th:if="${status.name() == 'ENDED'}" class="notice">本场活动已结束。</p>
+        <div th:replace="~{fragments/activity :: details(${activity})}"></div>
+        <a class="button button-secondary" th:href="@{/activities/{id}(id=${activity.publicId()})}">查看活动海报</a>
+    </section>
+</main>
+</body>
+</html>

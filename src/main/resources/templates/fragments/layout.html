@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${title} · 校园活动|">校园活动</title>
+    <link rel="icon" type="image/png" th:href="@{/assets/favicon.png}">
+    <link rel="stylesheet" th:href="@{/assets/campus.css}">
+</head>
+<body>
+<header class="site-header" th:fragment="admin-header">
+    <div class="shell header-content">
+        <a class="wordmark" th:href="@{/admin/activities}"><span class="wordmark-symbol" aria-hidden="true">校</span>校园活动</a>
+        <div class="admin-navigation">
+            <a class="current" th:href="@{/admin/activities}">活动管理</a>
+            <form th:action="@{/logout}" method="post">
+                <button class="text-button" type="submit">退出登录</button>
+            </form>
+        </div>
+    </div>
+</header>
+<header class="site-header public-header" th:fragment="public-header">
+    <div class="shell shell-public header-content">
+        <span class="wordmark"><span class="wordmark-symbol" aria-hidden="true">校</span>校园活动</span>
+    </div>
+</header>
+</body>
+</html>

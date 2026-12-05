@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${activity.title()})}"></head>
+<body class="public-page">
+<header th:replace="~{fragments/layout :: public-header}"></header>
+<main class="shell shell-public poster">
+    <div th:replace="~{fragments/activity :: hero(${activity}, ${status})}"></div>
+    <div class="poster-body">
+        <section class="poster-main" aria-labelledby="details-heading">
+            <h2 id="details-heading">活动信息</h2>
+            <div th:replace="~{fragments/activity :: details(${activity})}"></div>
+            <h2>活动简介</h2>
+            <p class="activity-description" th:text="${activity.description()}"></p>
+        </section>
+        <aside class="qr-card" aria-labelledby="registration-heading">
+            <h2 id="registration-heading">报名入口</h2>
+            <img th:src="@{/activities/{id}/registration-qr.png(id=${activity.publicId()})}"
+                 width="320" height="320" alt="扫描进入本场活动的报名入口">
+            <a class="button button-primary" th:href="@{/registration/{id}(id=${activity.publicId()})}">打开报名入口</a>
+        </aside>
+    </div>
+</main>
+</body>
+</html>
