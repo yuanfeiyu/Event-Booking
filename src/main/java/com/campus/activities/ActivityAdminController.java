@@ -30,13 +30,16 @@ class ActivityAdminController {
     private static final LocalDateTime LAST_SUPPORTED_TIME = LocalDateTime.of(9999, 12, 31, 23, 59, 59, 499_999_000);
 
     private final ActivityRepository activities;
+    private final ActivityEditingService editing;
     private final RegistrationRepository registrations;
     private final Clock clock;
     private final ActivityQrCodes qrCodes;
 
     ActivityAdminController(
-            ActivityRepository activities, RegistrationRepository registrations, Clock clock, ActivityQrCodes qrCodes) {
+            ActivityRepository activities, ActivityEditingService editing, RegistrationRepository registrations,
+            Clock clock, ActivityQrCodes qrCodes) {
         this.activities = activities;
+        this.editing = editing;
         this.registrations = registrations;
         this.clock = clock;
         this.qrCodes = qrCodes;
@@ -64,9 +67,7 @@ class ActivityAdminController {
 
     @GetMapping("/admin/activities/{id}")
     String details(@PathVariable long id, Model model) {
-        Activity activity = activities.find(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        model.addAttribute("activity", activity);
+        model.addAttribute("activity", requireActivity(id));
         model.addAttribute("registrations", registrations.list(id));
         return "admin/activity-details";
     }
@@ -82,7 +83,7 @@ class ActivityAdminController {
     String newActivity(Model model) {
         model.addAttribute("form", new ActivityForm(null, null, null, null, null, null, null, null));
         model.addAttribute("types", activities.types());
-        return "admin/new-activity";
+        return "admin/activity-form";
     }
 
     @PostMapping("/admin/activities")
@@ -92,26 +93,65 @@ class ActivityAdminController {
             Model model,
             RedirectAttributes redirect) {
         var types = activities.types();
-        validateStoredTime(errors, "startsAt", form.startsAt());
-        validateStoredTime(errors, "endsAt", form.endsAt());
-        validateStoredTime(errors, "registrationDeadline", form.registrationDeadline());
-        if (form.typeId() != null && types.stream().noneMatch(type -> type.id() == form.typeId())) {
-            errors.rejectValue("typeId", "unknownType", "请选择有效的活动类型");
-        }
-        if (form.startsAt() != null && form.endsAt() != null && !form.startsAt().isBefore(form.endsAt())) {
-            errors.rejectValue("endsAt", "invalidOrder", "结束时间必须晚于开始时间");
-        }
-        if (form.startsAt() != null && form.registrationDeadline() != null
-                && form.registrationDeadline().isAfter(form.startsAt())) {
-            errors.rejectValue("registrationDeadline", "invalidDeadline", "报名截止时间不得晚于活动开始时间");
-        }
+        validateForm(form, types, errors);
         if (errors.hasErrors()) {
             model.addAttribute("types", types);
-            return "admin/new-activity";
+            return "admin/activity-form";
         }
         activities.create(form);
         redirect.addFlashAttribute("notice", "活动草稿已保存。");
         return REDIRECT_TO_LIST;
+    }
+
+    @GetMapping("/admin/activities/{id}/edit")
+    String editActivity(@PathVariable long id, Model model) {
+        Activity activity = requireActivity(id);
+        var form = new ActivityForm(
+                activity.title(), activity.typeId(), activity.description(), activity.venue(),
+                activity.startsAt(), activity.endsAt(), activity.registrationDeadline(), activity.capacity());
+        model.addAttribute("form", form);
+        return editPage(activity, form, activities.types(), model);
+    }
+
+    @PostMapping("/admin/activities/{id}/edit")
+    String update(
+            @PathVariable long id,
+            @Valid @ModelAttribute("form") ActivityForm form,
+            BindingResult errors,
+            Model model,
+            RedirectAttributes redirect) {
+        var types = activities.types();
+        validateForm(form, types, errors);
+        if (!errors.hasErrors()) {
+            var result = editing.update(id, form);
+            switch (result.status()) {
+                case UPDATED -> {
+                    redirect.addFlashAttribute("notice", "活动修改已保存。");
+                    return "redirect:/admin/activities/" + id;
+                }
+                case MISSING -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+                case SCHEDULE_LOCKED -> errors.reject(
+                        "scheduleLocked", "活动已有签到记录，不能调整举办时间或报名截止时间。另办场次请创建新活动。");
+                case CAPACITY_TOO_LOW -> errors.rejectValue(
+                        "capacity", "capacityBelowRegistrationCount",
+                        "已成功报名 %d 人，人数上限不能低于 %d。".formatted(
+                                result.registrationCount(), result.registrationCount()));
+            }
+        }
+        return editPage(requireActivity(id), form, types, model);
+    }
+
+    private String editPage(
+            Activity activity, ActivityForm form, List<ActivityRepository.ActivityType> types, Model model) {
+        model.addAttribute("editingActivity", activity);
+        model.addAttribute("types", types);
+        model.addAttribute("scheduleLocked", activities.hasAttendance(activity.id()));
+        model.addAttribute("textTimeInput", form.needsTextTimeInput());
+        return "admin/activity-form";
+    }
+
+    private Activity requireActivity(long id) {
+        return activities.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @PostMapping("/admin/activities/{id}/publish")
@@ -128,6 +168,22 @@ class ActivityAdminController {
             }
         }
         return REDIRECT_TO_LIST;
+    }
+
+    private void validateForm(ActivityForm form, List<ActivityRepository.ActivityType> types, BindingResult errors) {
+        validateStoredTime(errors, "startsAt", form.startsAt());
+        validateStoredTime(errors, "endsAt", form.endsAt());
+        validateStoredTime(errors, "registrationDeadline", form.registrationDeadline());
+        if (form.typeId() != null && types.stream().noneMatch(type -> type.id() == form.typeId())) {
+            errors.rejectValue("typeId", "unknownType", "请选择有效的活动类型");
+        }
+        if (form.startsAt() != null && form.endsAt() != null && !form.startsAt().isBefore(form.endsAt())) {
+            errors.rejectValue("endsAt", "invalidOrder", "结束时间必须晚于开始时间");
+        }
+        if (form.startsAt() != null && form.registrationDeadline() != null
+                && form.registrationDeadline().isAfter(form.startsAt())) {
+            errors.rejectValue("registrationDeadline", "invalidDeadline", "报名截止时间不得晚于活动开始时间");
+        }
     }
 
     private void validateStoredTime(BindingResult errors, String field, LocalDateTime time) {

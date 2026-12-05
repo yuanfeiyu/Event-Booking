@@ -1,6 +1,7 @@
 package com.campus.activities;
 
 import java.time.LocalDateTime;
+import java.util.stream.Stream;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -33,4 +34,9 @@ record ActivityForm(
         @NotNull(message = "请填写人数上限")
         @Positive(message = "人数上限必须大于 0")
         Integer capacity) {
+
+    boolean needsTextTimeInput() {
+        return Stream.of(startsAt, endsAt, registrationDeadline)
+                .anyMatch(time -> time != null && time.getNano() % 1_000_000 != 0);
+    }
 }

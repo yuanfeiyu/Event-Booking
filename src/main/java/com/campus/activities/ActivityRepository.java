@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 class ActivityRepository {
 
     private static final String SELECT_ACTIVITY = """
-            SELECT a.id, a.public_id, t.name AS type_name, a.title, a.description, a.venue,
+            SELECT a.id, a.public_id, a.type_id, t.name AS type_name, a.title, a.description, a.venue,
                    a.starts_at, a.ends_at, a.registration_deadline, a.capacity, a.published_at,
                    (SELECT COUNT(*) FROM activity_registrations r WHERE r.activity_id = a.id) AS registration_count
             FROM activities a
@@ -26,6 +26,7 @@ class ActivityRepository {
     private static final RowMapper<Activity> ACTIVITY_ROW = (row, rowNumber) -> new Activity(
             row.getLong("id"),
             row.getString("public_id"),
+            row.getLong("type_id"),
             row.getString("type_name"),
             row.getString("title"),
             row.getString("description"),
@@ -36,6 +37,18 @@ class ActivityRepository {
             row.getInt("capacity"),
             row.getLong("registration_count"),
             row.getObject("published_at", LocalDateTime.class));
+
+    private static final String SELECT_LOCKED_ACTIVITY = """
+            SELECT a.id, a.starts_at, a.ends_at, a.registration_deadline, a.capacity
+            FROM activities a
+            """;
+
+    private static final RowMapper<LockedActivity> LOCKED_ACTIVITY_ROW = (row, number) -> new LockedActivity(
+            row.getLong("id"),
+            row.getObject("starts_at", LocalDateTime.class),
+            row.getObject("ends_at", LocalDateTime.class),
+            row.getObject("registration_deadline", LocalDateTime.class),
+            row.getInt("capacity"));
 
     private final JdbcClient database;
 
@@ -68,19 +81,32 @@ class ActivityRepository {
                 .optional();
     }
 
-    Optional<PublishedActivityWindow> lockPublishedWindow(String publicId) {
-        return database.sql("""
-                SELECT a.id, a.starts_at, a.ends_at, a.registration_deadline, a.capacity
-                FROM activities a
-                """ + PUBLISHED_BY_PUBLIC_ID + " FOR UPDATE")
+    Optional<LockedActivity> lockPublishedWindow(String publicId) {
+        return database.sql(SELECT_LOCKED_ACTIVITY + PUBLISHED_BY_PUBLIC_ID + " FOR UPDATE")
                 .param("publicId", publicId)
-                .query((row, number) -> new PublishedActivityWindow(
-                        row.getLong("id"),
-                        row.getObject("starts_at", LocalDateTime.class),
-                        row.getObject("ends_at", LocalDateTime.class),
-                        row.getObject("registration_deadline", LocalDateTime.class),
-                        row.getInt("capacity")))
+                .query(LOCKED_ACTIVITY_ROW)
                 .optional();
+    }
+
+    Optional<LockedActivity> lockForEdit(long id) {
+        return database.sql(SELECT_LOCKED_ACTIVITY + "WHERE a.id = :id FOR UPDATE")
+                .param("id", id)
+                .query(LOCKED_ACTIVITY_ROW)
+                .optional();
+    }
+
+    boolean hasAttendance(long id) {
+        return database.sql("""
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM activity_registrations r
+                    JOIN activity_attendances s ON s.registration_id = r.id
+                    WHERE r.activity_id = :id
+                )
+                """)
+                .param("id", id)
+                .query(Boolean.class)
+                .single();
     }
 
     List<ActivityType> types() {
@@ -90,21 +116,35 @@ class ActivityRepository {
     }
 
     void create(ActivityForm form) {
-        database.sql("""
+        var insert = database.sql("""
                 INSERT INTO activities (
                     public_id, type_id, title, description, venue, starts_at, ends_at, registration_deadline, capacity
                 ) VALUES (:publicId, :typeId, :title, :description, :venue, :startsAt, :endsAt, :deadline, :capacity)
                 """)
-                .param("publicId", UUID.randomUUID().toString())
-                .param("typeId", form.typeId())
+                .param("publicId", UUID.randomUUID().toString());
+        bindActivityForm(insert, form).update();
+    }
+
+    void update(long id, ActivityForm form) {
+        var statement = database.sql("""
+                UPDATE activities
+                SET type_id = :typeId, title = :title, description = :description, venue = :venue,
+                    starts_at = :startsAt, ends_at = :endsAt, registration_deadline = :deadline, capacity = :capacity
+                WHERE id = :id
+                """)
+                .param("id", id);
+        bindActivityForm(statement, form).update();
+    }
+
+    private JdbcClient.StatementSpec bindActivityForm(JdbcClient.StatementSpec statement, ActivityForm form) {
+        return statement.param("typeId", form.typeId())
                 .param("title", form.title().strip())
                 .param("description", form.description().strip())
                 .param("venue", form.venue().strip())
                 .param("startsAt", form.startsAt())
                 .param("endsAt", form.endsAt())
                 .param("deadline", form.registrationDeadline())
-                .param("capacity", form.capacity())
-                .update();
+                .param("capacity", form.capacity());
     }
 
     boolean publish(long id, LocalDateTime time) {
@@ -118,8 +158,13 @@ class ActivityRepository {
                 .update() == 1;
     }
 
-    record PublishedActivityWindow(
-            long activityId, LocalDateTime startsAt, LocalDateTime endsAt, LocalDateTime deadline, int capacity) {}
+    record LockedActivity(long activityId, LocalDateTime startsAt, LocalDateTime endsAt, LocalDateTime deadline, int capacity) {
+
+        boolean scheduleMatches(ActivityForm form) {
+            return startsAt.equals(form.startsAt()) && endsAt.equals(form.endsAt())
+                    && deadline.equals(form.registrationDeadline());
+        }
+    }
 
     record ActivityType(long id, String name) {}
 }

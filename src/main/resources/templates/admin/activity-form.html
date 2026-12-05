@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${editingActivity == null ? '创建活动' : '编辑活动'})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: admin-header}"></header>
+<main class="shell workspace form-page">
+    <a class="back-link" th:href="@{/admin/activities}">← 活动管理</a>
+    <div class="page-heading"><h1 th:text="${editingActivity == null ? '创建活动' : '编辑活动'}">创建活动</h1></div>
+    <form class="panel activity-form" th:action="${editingActivity == null} ? @{/admin/activities} : @{/admin/activities/{id}/edit(id=${editingActivity.id()})}" th:object="${form}" method="post">
+        <p th:if="${#fields.hasAnyErrors() and !#fields.hasGlobalErrors()}" class="notice error" role="alert">请检查下方标出的字段。</p>
+        <div th:if="${#fields.hasGlobalErrors()}" class="notice error" role="alert">
+            <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+        </div>
+        <fieldset>
+            <legend>活动资料</legend>
+            <div class="form-grid">
+                <label class="field">
+                    <span>活动名称</span>
+                    <input th:field="*{title}" maxlength="120" th:errorclass="invalid" required>
+                    <small class="field-error" th:errors="*{title}"></small>
+                </label>
+                <label class="field">
+                    <span>活动类型</span>
+                    <select th:field="*{typeId}" th:errorclass="invalid" required>
+                        <option value="">请选择</option>
+                        <option th:each="type : ${types}" th:value="${type.id()}" th:text="${type.name()}"></option>
+                    </select>
+                    <small class="field-error" th:errors="*{typeId}"></small>
+                </label>
+                <label class="field span-two">
+                    <span>活动简介</span>
+                    <textarea th:field="*{description}" maxlength="2000" th:errorclass="invalid" rows="4" required></textarea>
+                    <small class="field-error" th:errors="*{description}"></small>
+                </label>
+                <label class="field">
+                    <span>活动地点</span>
+                    <input th:field="*{venue}" maxlength="120" th:errorclass="invalid" required>
+                    <small class="field-error" th:errors="*{venue}"></small>
+                </label>
+                <label class="field">
+                    <span>人数上限</span>
+                    <input type="number" th:field="*{capacity}" th:errorclass="invalid" min="1" max="2147483647" step="1" required>
+                    <small class="field-error" th:errors="*{capacity}"></small>
+                </label>
+            </div>
+        </fieldset>
+        <fieldset>
+            <legend>时间安排 <small>北京时间</small></legend>
+            <div th:if="${scheduleLocked}">
+                <p class="notice">已有签到记录，举办时间和报名截止时间已固定。另办场次请创建新活动。</p>
+                <div class="form-grid">
+                    <div class="field">
+                        <span>活动开始时间</span>
+                        <time th:text="${#temporals.format(editingActivity.startsAt(), 'yyyy年MM月dd日 HH:mm:ss')}"></time>
+                        <input type="hidden" name="startsAt" th:value="${editingActivity.startsAt()}">
+                    </div>
+                    <div class="field">
+                        <span>活动结束时间</span>
+                        <time th:text="${#temporals.format(editingActivity.endsAt(), 'yyyy年MM月dd日 HH:mm:ss')}"></time>
+                        <input type="hidden" name="endsAt" th:value="${editingActivity.endsAt()}">
+                    </div>
+                    <div class="field">
+                        <span>报名截止时间</span>
+                        <time th:text="${#temporals.format(editingActivity.registrationDeadline(), 'yyyy年MM月dd日 HH:mm:ss')}"></time>
+                        <input type="hidden" name="registrationDeadline" th:value="${editingActivity.registrationDeadline()}">
+                    </div>
+                </div>
+            </div>
+            <div class="form-grid" th:unless="${scheduleLocked}">
+                <label class="field">
+                    <span>活动开始时间</span>
+                    <input type="datetime-local" th:type="${textTimeInput == true ? 'text' : 'datetime-local'}"
+                           th:attr="step=${editingActivity == null ? null : 'any'}"
+                           min="1000-01-01T00:00" max="9999-12-31T23:59:59.499" th:field="*{startsAt}" th:errorclass="invalid" required>
+                    <small class="field-error" th:errors="*{startsAt}"></small>
+                </label>
+                <label class="field">
+                    <span>活动结束时间</span>
+                    <input type="datetime-local" th:type="${textTimeInput == true ? 'text' : 'datetime-local'}"
+                           th:attr="step=${editingActivity == null ? null : 'any'}"
+                           min="1000-01-01T00:00" max="9999-12-31T23:59:59.499" th:field="*{endsAt}" th:errorclass="invalid" required>
+                    <small class="field-error" th:errors="*{endsAt}"></small>
+                </label>
+                <label class="field">
+                    <span>报名截止时间</span>
+                    <input type="datetime-local" th:type="${textTimeInput == true ? 'text' : 'datetime-local'}"
+                           th:attr="step=${editingActivity == null ? null : 'any'}"
+                           min="1000-01-01T00:00" max="9999-12-31T23:59:59.499" th:field="*{registrationDeadline}" th:errorclass="invalid" required>
+                    <small class="field-error" th:errors="*{registrationDeadline}"></small>
+                </label>
+            </div>
+            <p class="field-help" th:unless="${scheduleLocked}">报名截止时间可以与活动开始时间相同。</p>
+            <p class="field-help" th:if="${textTimeInput == true and !scheduleLocked}">含小数秒的时间请沿用输入框中的格式。</p>
+        </fieldset>
+        <div class="form-actions">
+            <button class="button button-primary" type="submit" th:text="${editingActivity == null ? '保存草稿' : '保存修改'}">保存草稿</button>
+            <a class="button button-secondary" th:href="@{/admin/activities}">取消</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

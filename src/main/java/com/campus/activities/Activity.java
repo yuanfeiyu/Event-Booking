@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 record Activity(
         long id,
         String publicId,
+        long typeId,
         String typeName,
         String title,
         String description,
