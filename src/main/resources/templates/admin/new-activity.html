@@ -46,17 +46,17 @@
             <div class="form-grid">
                 <label class="field">
                     <span>活动开始时间</span>
-                    <input type="datetime-local" th:field="*{startsAt}" th:errorclass="invalid" required>
+                    <input type="datetime-local" min="1000-01-01T00:00" max="9999-12-31T23:59" th:field="*{startsAt}" th:errorclass="invalid" required>
                     <small class="field-error" th:errors="*{startsAt}"></small>
                 </label>
                 <label class="field">
                     <span>活动结束时间</span>
-                    <input type="datetime-local" th:field="*{endsAt}" th:errorclass="invalid" required>
+                    <input type="datetime-local" min="1000-01-01T00:00" max="9999-12-31T23:59" th:field="*{endsAt}" th:errorclass="invalid" required>
                     <small class="field-error" th:errors="*{endsAt}"></small>
                 </label>
                 <label class="field">
                     <span>报名截止时间</span>
-                    <input type="datetime-local" th:field="*{registrationDeadline}" th:errorclass="invalid" required>
+                    <input type="datetime-local" min="1000-01-01T00:00" max="9999-12-31T23:59" th:field="*{registrationDeadline}" th:errorclass="invalid" required>
                     <small class="field-error" th:errors="*{registrationDeadline}"></small>
                 </label>
             </div>

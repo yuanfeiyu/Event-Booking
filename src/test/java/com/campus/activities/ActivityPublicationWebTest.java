@@ -1,6 +1,7 @@
 package com.campus.activities;
 
 import java.io.ByteArrayInputStream;
+import java.time.Clock;
 import java.time.Instant;
 
 import javax.imageio.ImageIO;
@@ -13,6 +14,8 @@ import com.google.zxing.common.HybridBinarizer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,8 +24,6 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.time.Clock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -113,6 +114,22 @@ class ActivityPublicationWebTest {
                 .andExpect(content().string(containsString("人数上限必须大于 0")))
                 .andExpect(content().string(containsString("结束时间必须晚于开始时间")))
                 .andExpect(content().string(containsString("报名截止时间不得晚于活动开始时间")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0999", "+10000"})
+    void datesOutsideTheSupportedDatabaseRangeAreRejected(String year) throws Exception {
+        web.perform(post("/admin/activities").with(user("admin").roles("ADMIN")).with(csrf())
+                        .param("title", "越界时间示例")
+                        .param("description", "验证提交结果")
+                        .param("typeId", "1")
+                        .param("venue", "图书馆报告厅")
+                        .param("startsAt", year + "-12-10T14:00")
+                        .param("endsAt", year + "-12-10T16:00")
+                        .param("registrationDeadline", year + "-12-10T12:15")
+                        .param("capacity", "30"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("请选择 1000 至 9999 年之间的时间")));
     }
 
     @Test

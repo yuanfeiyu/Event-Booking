@@ -22,6 +22,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 class ActivityAdminController {
 
     private static final String REDIRECT_TO_LIST = "redirect:/admin/activities";
+    private static final LocalDateTime FIRST_SUPPORTED_TIME = LocalDateTime.of(1000, 1, 1, 0, 0);
+    private static final LocalDateTime LAST_SUPPORTED_TIME = LocalDateTime.of(9999, 12, 31, 23, 59, 59, 499_999_000);
 
     private final ActivityRepository activities;
     private final Clock clock;
@@ -65,6 +67,9 @@ class ActivityAdminController {
             Model model,
             RedirectAttributes redirect) {
         var types = activities.types();
+        validateStoredTime(errors, "startsAt", form.startsAt());
+        validateStoredTime(errors, "endsAt", form.endsAt());
+        validateStoredTime(errors, "registrationDeadline", form.registrationDeadline());
         if (form.typeId() != null && types.stream().noneMatch(type -> type.id() == form.typeId())) {
             errors.rejectValue("typeId", "unknownType", "请选择有效的活动类型");
         }
@@ -98,6 +103,17 @@ class ActivityAdminController {
             }
         }
         return REDIRECT_TO_LIST;
+    }
+
+    private void validateStoredTime(BindingResult errors, String field, LocalDateTime time) {
+        if (time == null) {
+            return;
+        }
+        if (time.isBefore(FIRST_SUPPORTED_TIME) || time.isAfter(LAST_SUPPORTED_TIME)) {
+            errors.rejectValue(field, "unsupportedTime", "请选择 1000 至 9999 年之间的时间");
+        } else if (time.getNano() % 1_000 != 0) {
+            errors.rejectValue(field, "unsupportedPrecision", "时间最多支持 6 位小数秒");
+        }
     }
 
     static LocalDateTime campusTime(Clock clock) {
