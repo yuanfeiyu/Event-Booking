@@ -283,15 +283,7 @@ class ActivityPublicationWebTest {
     }
 
     private StoredActivity createActivity() throws Exception {
-        web.perform(post("/admin/activities").with(user("admin").roles("ADMIN")).with(csrf())
-                        .param("title", TITLE)
-                        .param("description", "课程收获与实践经验分享")
-                        .param("typeId", "1")
-                        .param("venue", "图书馆报告厅")
-                        .param("startsAt", "2026-12-10T14:00")
-                        .param("endsAt", "2026-12-10T16:00")
-                        .param("registrationDeadline", "2026-12-10T12:15")
-                        .param("capacity", "30"))
+        web.perform(submitActivity(TITLE, "2026-12-10T14:00", "2026-12-10T16:00", "2026-12-10T12:15"))
                 .andExpect(redirectedUrl("/admin/activities"));
         return database.sql("SELECT id, public_id FROM activities WHERE title = :title ORDER BY id DESC LIMIT 1")
                 .param("title", TITLE)
