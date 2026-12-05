@@ -5,3 +5,9 @@
 .env
 .env.*
 *.log
+/.scratch/
+/docs
+/.scratch/hosting-campus-activities/spec.md
+/需求文档.md
+application-secret.yml
+application-local.yml
