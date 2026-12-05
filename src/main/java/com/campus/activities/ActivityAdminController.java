@@ -58,9 +58,7 @@ class ActivityAdminController {
     @GetMapping("/admin/activities")
     String list(@ModelAttribute("filter") ActivityListFilter filter, BindingResult errors, Model model) {
         var types = activities.types();
-        if (filter.typeId() != null && types.stream().noneMatch(type -> type.id() == filter.typeId())) {
-            errors.rejectValue("typeId", "unknownType", "请选择有效的活动类型");
-        }
+        validateType(filter.typeId(), types, errors);
         if (filter.hasReversedDates()) {
             errors.rejectValue("toDate", "reversedDates", "结束日期不能早于开始日期");
         }
@@ -206,15 +204,19 @@ class ActivityAdminController {
         validateStoredTime(errors, "startsAt", form.startsAt());
         validateStoredTime(errors, "endsAt", form.endsAt());
         validateStoredTime(errors, "registrationDeadline", form.registrationDeadline());
-        if (form.typeId() != null && types.stream().noneMatch(type -> type.id() == form.typeId())) {
-            errors.rejectValue("typeId", "unknownType", "请选择有效的活动类型");
-        }
+        validateType(form.typeId(), types, errors);
         if (form.startsAt() != null && form.endsAt() != null && !form.startsAt().isBefore(form.endsAt())) {
             errors.rejectValue("endsAt", "invalidOrder", "结束时间必须晚于开始时间");
         }
         if (form.startsAt() != null && form.registrationDeadline() != null
                 && form.registrationDeadline().isAfter(form.startsAt())) {
             errors.rejectValue("registrationDeadline", "invalidDeadline", "报名截止时间不得晚于活动开始时间");
+        }
+    }
+
+    private void validateType(Long typeId, List<ActivityRepository.ActivityType> types, BindingResult errors) {
+        if (typeId != null && types.stream().noneMatch(type -> type.id() == typeId)) {
+            errors.rejectValue("typeId", "unknownType", "请选择有效的活动类型");
         }
     }
 
