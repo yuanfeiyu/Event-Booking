@@ -115,6 +115,7 @@ legend small { margin-left: 7px; color: var(--muted); font-size: 13px; font-weig
 .poster-main { min-width: 0; }
 .poster-main h2 + .activity-details { margin-top: 14px; }
 .poster-materials { margin-top: 27px; }
+.poster-materials .button { max-width: 100%; overflow-wrap: anywhere; }
 .activity-details { display: grid; gap: 11px; padding: 16px 0 18px; border-block: 1px solid var(--line); margin-bottom: 25px; }
 .activity-details > div { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: start; gap: 12px; }
 .activity-details dt { color: var(--muted); }

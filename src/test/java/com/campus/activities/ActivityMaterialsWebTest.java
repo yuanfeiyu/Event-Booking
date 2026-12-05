@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.ContentDisposition;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -50,6 +51,9 @@ class ActivityMaterialsWebTest {
     @Autowired
     private MockMvc web;
 
+    @Autowired
+    private JdbcClient database;
+
     @MockitoBean
     private Clock clock;
 
@@ -74,6 +78,18 @@ class ActivityMaterialsWebTest {
         var activity = createAndPublish("", file("", new byte[0]));
         assertThat(poster(activity)).doesNotContain("<h2>活动材料</h2>", "打开直播链接", activity.attachment());
         web.perform(get(activity.attachment())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void preservesInternationalizedLinksForTheBrowserToResolve() throws Exception {
+        String live = "https://例子.测试:8443/直播%2F房间?name=%E5%AD%A6";
+        var activity = createAndPublish(live, null);
+        assertThat(poster(activity)).contains("href=\"" + live + "\"");
+
+        String replacement = "https://faß.de/live";
+        web.perform(form(activity.edit(), activity.title()).param("liveUrl", replacement))
+                .andExpect(redirectedUrl(activity.details()));
+        assertThat(poster(activity)).contains("href=\"" + replacement + "\"");
     }
 
     @Test
@@ -121,7 +137,8 @@ class ActivityMaterialsWebTest {
     void invalidChangesLeaveBothPublishedMaterialsIntact() throws Exception {
         var activity = createAndPublish(LIVE_URL, file("资料.txt", HANDOUT));
 
-        for (String invalid : new String[] {"javascript:alert(1)", "//example.test/live", "https://user@example.test/"}) {
+        for (String invalid : new String[] {"javascript:alert(1)", "//example.test/live",
+                "https://user@example.test/", "https://user@例子.测试/live"}) {
             web.perform(form(activity.edit(), activity.title()).file(file("不应保存.txt", HANDOUT))
                             .param("liveUrl", invalid))
                     .andExpect(status().isOk())
@@ -141,6 +158,21 @@ class ActivityMaterialsWebTest {
     }
 
     @Test
+    void aKnownDraftAttachmentBecomesPublicOnlyAfterPublication() throws Exception {
+        String title = "材料草稿-" + UUID.randomUUID();
+        String details = createDraft(title, null, file("草稿资料.txt", HANDOUT));
+        String publicId = database.sql("SELECT public_id FROM activities WHERE title = :title")
+                .param("title", title).query(String.class).single();
+        var activity = new ActivityLinks(title, details, "/activities/" + publicId);
+        web.perform(get(activity.poster())).andExpect(status().isNotFound());
+        web.perform(get(activity.attachment())).andExpect(status().isNotFound());
+
+        web.perform(post(details + "/publish").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl(LIST));
+        assertDownload(activity, "草稿资料.txt", HANDOUT);
+    }
+
+    @Test
     void theDownloadUsesTheBasenameAndStopsWorkingAfterDeletion() throws Exception {
         var activity = createAndPublish(null, file("private/folder/公开资料.txt", HANDOUT));
         assertThat(poster(activity)).doesNotContain("private/folder");
@@ -152,6 +184,13 @@ class ActivityMaterialsWebTest {
 
     private ActivityLinks createAndPublish(String liveUrl, MockMultipartFile attachment) throws Exception {
         String title = "活动材料-" + UUID.randomUUID();
+        String details = createDraft(title, liveUrl, attachment);
+        web.perform(post(details + "/publish").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl(LIST));
+        return new ActivityLinks(title, details, linkIn(activityRow(title), "/activities/"));
+    }
+
+    private String createDraft(String title, String liveUrl, MockMultipartFile attachment) throws Exception {
         var create = form(LIST, title);
         if (liveUrl != null) {
             create.param("liveUrl", liveUrl);
@@ -160,10 +199,7 @@ class ActivityMaterialsWebTest {
             create.file(attachment);
         }
         web.perform(create).andExpect(redirectedUrl(LIST));
-        String details = linkIn(activityRow(title), LIST + "/");
-        web.perform(post(details + "/publish").with(user("admin").roles("ADMIN")).with(csrf()))
-                .andExpect(redirectedUrl(LIST));
-        return new ActivityLinks(title, details, linkIn(activityRow(title), "/activities/"));
+        return linkIn(activityRow(title), LIST + "/");
     }
 
     private MockMultipartHttpServletRequestBuilder form(String path, String title) {

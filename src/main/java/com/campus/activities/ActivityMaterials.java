@@ -1,6 +1,7 @@
 package com.campus.activities;
 
 import java.io.IOException;
+import java.net.IDN;
 import java.net.URI;
 
 import org.springframework.validation.BindingResult;
@@ -12,7 +13,7 @@ record ActivityMaterials(String submittedLiveUrl, Attachment replacement, boolea
 
     static ActivityMaterials read(ActivityForm form, BindingResult errors) {
         String liveUrl = form.liveUrl() == null ? null : form.liveUrl().strip();
-        if (liveUrl != null && !liveUrl.isEmpty() && !isWebLink(liveUrl)) {
+        if (liveUrl != null && !liveUrl.isEmpty() && !errors.hasFieldErrors("liveUrl") && !isWebLink(liveUrl)) {
             errors.rejectValue("liveUrl", "invalidLiveUrl", "请输入完整的 HTTP 或 HTTPS 直播链接");
         }
         boolean remove = Boolean.TRUE.equals(form.removeAttachment());
@@ -31,12 +32,27 @@ record ActivityMaterials(String submittedLiveUrl, Attachment replacement, boolea
     private static boolean isWebLink(String value) {
         try {
             URI url = URI.create(value);
-            return ("http".equalsIgnoreCase(url.getScheme()) || "https".equalsIgnoreCase(url.getScheme()))
-                    && url.getHost() != null && url.getUserInfo() == null
-                    && (url.getPort() == -1 || (url.getPort() >= 1 && url.getPort() <= 65535));
+            String scheme = url.getScheme();
+            if (!("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                    || url.getRawAuthority() == null) {
+                return false;
+            }
+            URI authority = url.getHost() == null ? parseInternationalAuthority(url) : url;
+            int port = authority.getPort();
+            return authority.getHost() != null && authority.getRawUserInfo() == null
+                    && (port == -1 || (port >= 1 && port <= 65535));
         } catch (IllegalArgumentException invalid) {
             return false;
         }
+    }
+
+    private static URI parseInternationalAuthority(URI url) {
+        String authority = url.getRawAuthority();
+        int portSeparator = authority.lastIndexOf(':');
+        String host = portSeparator < 0 ? authority : authority.substring(0, portSeparator);
+        String port = portSeparator < 0 ? "" : authority.substring(portSeparator);
+        // Convert only for validation. Leave the submitted hostname for the browser to resolve.
+        return URI.create(url.getScheme() + "://" + IDN.toASCII(host, IDN.USE_STD3_ASCII_RULES) + port);
     }
 
     private static Attachment readAttachment(MultipartFile file, boolean remove, BindingResult errors) {
