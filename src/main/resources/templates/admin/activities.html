@@ -18,12 +18,12 @@
     <section class="panel table-scroll" th:unless="${items.isEmpty()}" aria-label="活动列表">
         <table>
             <thead>
-            <tr><th scope="col">活动</th><th scope="col">举办时间（北京时间）</th><th scope="col">状态</th><th scope="col">发布时间（北京时间）</th><th scope="col">操作</th></tr>
+            <tr><th scope="col">活动</th><th scope="col">举办时间（北京时间）</th><th scope="col">状态</th><th scope="col">已报名人数</th><th scope="col">发布时间（北京时间）</th><th scope="col">操作</th></tr>
             </thead>
             <tbody>
             <tr th:each="item : ${items}" th:with="activity=${item.activity()}">
                 <td class="activity-cell">
-                    <strong th:text="${activity.title()}"></strong>
+                    <strong><a th:href="@{/admin/activities/{id}(id=${activity.id()})}" th:text="${activity.title()}"></a></strong>
                     <span th:text="|${activity.typeName()} · ${activity.venue()}|"></span>
                 </td>
                 <td class="nowrap">
@@ -31,6 +31,7 @@
                     <span class="muted display-block" th:text="|${#temporals.format(activity.startsAt(), 'HH:mm')} – ${#temporals.format(activity.endsAt(), 'yyyy年MM月dd日 HH:mm')}|"></span>
                 </td>
                 <td><span class="status" th:classappend="${item.status().name() == 'OPEN'} ? 'status-open'" th:text="${item.status().label()}"></span></td>
+                <td class="nowrap" th:text="|${activity.registrationCount()} / ${activity.capacity()}|"></td>
                 <td class="nowrap muted" th:text="${activity.publishedAt() == null ? '—' : #temporals.format(activity.publishedAt(), 'yyyy年MM月dd日 HH:mm')}"></td>
                 <td class="nowrap">
                     <form th:if="${item.canPublish()}" th:action="@{/admin/activities/{id}/publish(id=${activity.id()})}" method="post">

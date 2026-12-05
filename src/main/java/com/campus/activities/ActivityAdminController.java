@@ -2,7 +2,6 @@ package com.campus.activities;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -26,10 +25,12 @@ class ActivityAdminController {
     private static final LocalDateTime LAST_SUPPORTED_TIME = LocalDateTime.of(9999, 12, 31, 23, 59, 59, 499_999_000);
 
     private final ActivityRepository activities;
+    private final RegistrationRepository registrations;
     private final Clock clock;
 
-    ActivityAdminController(ActivityRepository activities, Clock clock) {
+    ActivityAdminController(ActivityRepository activities, RegistrationRepository registrations, Clock clock) {
         this.activities = activities;
+        this.registrations = registrations;
         this.clock = clock;
     }
 
@@ -46,11 +47,20 @@ class ActivityAdminController {
     @GetMapping("/admin/activities")
     String list(Model model) {
         List<Activity> saved = activities.list();
-        LocalDateTime now = campusTime(clock);
+        LocalDateTime now = CampusActivitiesApplication.campusTime(clock);
         model.addAttribute("items", saved.stream()
                 .map(activity -> new ListItem(activity, activity.statusAt(now), activity.canPublishAt(now)))
                 .toList());
         return "admin/activities";
+    }
+
+    @GetMapping("/admin/activities/{id}")
+    String details(@PathVariable long id, Model model) {
+        Activity activity = activities.find(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("activity", activity);
+        model.addAttribute("registrations", registrations.list(id));
+        return "admin/activity-details";
     }
 
     @GetMapping("/admin/activities/new")
@@ -91,7 +101,7 @@ class ActivityAdminController {
 
     @PostMapping("/admin/activities/{id}/publish")
     String publish(@PathVariable long id, RedirectAttributes redirect) {
-        if (activities.publish(id, campusTime(clock))) {
+        if (activities.publish(id, CampusActivitiesApplication.campusTime(clock))) {
             redirect.addFlashAttribute("notice", "活动已发布。");
         } else {
             Activity activity = activities.find(id)
@@ -114,11 +124,6 @@ class ActivityAdminController {
         } else if (time.getNano() % 1_000 != 0) {
             errors.rejectValue(field, "unsupportedPrecision", "时间最多支持 6 位小数秒");
         }
-    }
-
-    static LocalDateTime campusTime(Clock clock) {
-        return LocalDateTime.ofInstant(clock.instant(), CampusActivitiesApplication.CAMPUS_ZONE)
-                .truncatedTo(ChronoUnit.MICROS);
     }
 
     record ListItem(Activity activity, Activity.Status status, boolean canPublish) {}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('报名名单')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: admin-header}"></header>
+<main class="shell workspace">
+    <a class="back-link" th:href="@{/admin/activities}">← 活动管理</a>
+    <div class="page-heading">
+        <h1 th:text="${activity.title()}"></h1>
+        <a th:if="${activity.publishedAt() != null}" class="button button-secondary"
+           th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
+    </div>
+    <section aria-labelledby="registration-list-heading">
+        <div class="page-heading">
+            <h2 id="registration-list-heading">报名名单</h2>
+            <span class="muted" th:text="|已报名 ${registrations.size()} 人|"></span>
+        </div>
+        <div class="panel empty-state" th:if="${registrations.isEmpty()}">
+            <p>还没有报名记录。</p>
+        </div>
+        <div class="panel table-scroll" th:unless="${registrations.isEmpty()}">
+            <table>
+                <thead>
+                <tr><th scope="col">姓名</th><th scope="col">手机号</th><th scope="col">学院</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="registration : ${registrations}">
+                    <td th:text="${registration.name()}"></td>
+                    <td th:text="${registration.mobile()}"></td>
+                    <td th:text="${registration.collegeName()}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

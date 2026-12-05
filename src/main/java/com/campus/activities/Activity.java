@@ -13,6 +13,7 @@ record Activity(
         LocalDateTime endsAt,
         LocalDateTime registrationDeadline,
         int capacity,
+        long registrationCount,
         LocalDateTime publishedAt) {
 
     Status statusAt(LocalDateTime time) {

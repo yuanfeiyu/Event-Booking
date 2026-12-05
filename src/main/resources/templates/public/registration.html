@@ -7,9 +7,37 @@
     <div th:replace="~{fragments/activity :: hero(${activity}, ${status})}"></div>
     <section class="registration-content" aria-labelledby="registration-heading">
         <h2 id="registration-heading">报名入口</h2>
-        <p th:if="${status.name() == 'CLOSED'}" class="notice">本场活动的报名已截止。</p>
-        <p th:if="${status.name() == 'ENDED'}" class="notice">本场活动已结束。</p>
+        <p th:if="${registrationNotice}" class="notice" th:text="${registrationNotice}" role="status"></p>
+        <p th:if="${registrationProblem}" class="notice error" th:text="${registrationProblem}" role="alert"></p>
+        <p th:if="${status.name() == 'CLOSED' and registrationProblem == null}" class="notice">本场活动的报名已截止。</p>
+        <p th:if="${status.name() == 'ENDED' and registrationProblem == null}" class="notice">本场活动已结束。</p>
+        <p th:if="${status.name() == 'OPEN' and full and registrationProblem == null and registrationNotice == null}"
+           class="notice">本场活动已满员。</p>
         <div th:replace="~{fragments/activity :: details(${activity})}"></div>
+        <form th:if="${showForm}" class="form-stack registration-form" method="post"
+              th:action="@{/registration/{id}(id=${activity.publicId()})}" th:object="${registration}">
+            <p th:if="${#fields.hasAnyErrors()}" class="notice error" role="alert">请检查下方标出的字段。</p>
+            <label class="field">
+                <span>姓名</span>
+                <input th:field="*{name}" autocomplete="name" maxlength="80" th:errorclass="invalid" required>
+                <small class="field-error" th:errors="*{name}"></small>
+            </label>
+            <label class="field">
+                <span>手机号</span>
+                <input type="tel" th:field="*{mobile}" autocomplete="tel-national" inputmode="numeric"
+                       th:errorclass="invalid" required>
+                <small class="field-error" th:errors="*{mobile}"></small>
+            </label>
+            <label class="field">
+                <span>学院</span>
+                <select th:field="*{collegeId}" th:errorclass="invalid" required>
+                    <option value="">请选择</option>
+                    <option th:each="college : ${colleges}" th:value="${college.id()}" th:text="${college.name()}"></option>
+                </select>
+                <small class="field-error" th:errors="*{collegeId}"></small>
+            </label>
+            <button type="submit" class="button button-primary">提交报名</button>
+        </form>
         <a class="button button-secondary" th:href="@{/activities/{id}(id=${activity.publicId()})}">查看活动海报</a>
     </section>
 </main>

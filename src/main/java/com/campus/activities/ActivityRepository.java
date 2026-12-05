@@ -14,7 +14,8 @@ class ActivityRepository {
 
     private static final String SELECT_ACTIVITY = """
             SELECT a.id, a.public_id, t.name AS type_name, a.title, a.description, a.venue,
-                   a.starts_at, a.ends_at, a.registration_deadline, a.capacity, a.published_at
+                   a.starts_at, a.ends_at, a.registration_deadline, a.capacity, a.published_at,
+                   (SELECT COUNT(*) FROM activity_registrations r WHERE r.activity_id = a.id) AS registration_count
             FROM activities a
             JOIN activity_types t ON t.id = a.type_id
             """;
@@ -30,6 +31,7 @@ class ActivityRepository {
             row.getObject("ends_at", LocalDateTime.class),
             row.getObject("registration_deadline", LocalDateTime.class),
             row.getInt("capacity"),
+            row.getLong("registration_count"),
             row.getObject("published_at", LocalDateTime.class));
 
     private final JdbcClient database;

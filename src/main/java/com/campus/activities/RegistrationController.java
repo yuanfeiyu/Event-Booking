@@ -1,0 +1,74 @@
+package com.campus.activities;
+
+import java.time.Clock;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.server.ResponseStatusException;
+
+@Controller
+class RegistrationController {
+
+    private final ActivityRepository activities;
+    private final RegistrationRepository registrations;
+    private final RegistrationService service;
+    private final Clock clock;
+
+    RegistrationController(
+            ActivityRepository activities, RegistrationRepository registrations, RegistrationService service, Clock clock) {
+        this.activities = activities;
+        this.registrations = registrations;
+        this.service = service;
+        this.clock = clock;
+    }
+
+    @GetMapping("/registration/{publicId}")
+    String registration(@PathVariable String publicId, Model model) {
+        model.addAttribute("registration", new RegistrationForm(null, null, null));
+        return registrationPage(publicId, model);
+    }
+
+    @PostMapping("/registration/{publicId}")
+    String submit(
+            @PathVariable String publicId,
+            @Valid @ModelAttribute("registration") RegistrationForm form,
+            BindingResult errors,
+            Model model) {
+        if (!errors.hasErrors()) {
+            switch (service.register(publicId, form)) {
+                case REGISTERED -> model.addAttribute("registrationNotice", "报名成功。");
+                case ALREADY_REGISTERED -> model.addAttribute("registrationProblem", "该手机号已报名。");
+                case FULL -> model.addAttribute("registrationProblem", "本场活动已满员。");
+                case CLOSED -> model.addAttribute("registrationProblem", "本场活动的报名已截止。");
+                case UNKNOWN_COLLEGE -> errors.rejectValue("collegeId", "unknownCollege", "请选择有效的学院");
+                case UNAVAILABLE -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            }
+        }
+        return registrationPage(publicId, model);
+    }
+
+    private String registrationPage(String publicId, Model model) {
+        Activity activity = activities.findPublished(publicId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Activity.Status status = activity.statusAt(CampusActivitiesApplication.campusTime(clock));
+        boolean full = activity.registrationCount() >= activity.capacity();
+        boolean showForm = status == Activity.Status.OPEN && !full && !model.containsAttribute("registrationNotice");
+
+        model.addAttribute("activity", activity);
+        model.addAttribute("status", status);
+        model.addAttribute("full", full);
+        model.addAttribute("showForm", showForm);
+        if (showForm) {
+            model.addAttribute("colleges", registrations.colleges());
+        }
+        return "public/registration";
+    }
+}

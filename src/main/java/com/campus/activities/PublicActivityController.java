@@ -56,12 +56,6 @@ class PublicActivityController {
         return "public/poster";
     }
 
-    @GetMapping("/registration/{publicId}")
-    String registration(@PathVariable String publicId, Model model) {
-        loadActivity(publicId, model);
-        return "public/registration";
-    }
-
     @GetMapping(value = "/activities/{publicId}/registration-qr.png", produces = MediaType.IMAGE_PNG_VALUE)
     ResponseEntity<byte[]> registrationQr(@PathVariable String publicId) throws IOException, WriterException {
         Activity activity = findPublished(publicId);
@@ -82,7 +76,7 @@ class PublicActivityController {
     private void loadActivity(String publicId, Model model) {
         Activity activity = findPublished(publicId);
         model.addAttribute("activity", activity);
-        model.addAttribute("status", activity.statusAt(ActivityAdminController.campusTime(clock)));
+        model.addAttribute("status", activity.statusAt(CampusActivitiesApplication.campusTime(clock)));
     }
 
     private Activity findPublished(String publicId) {

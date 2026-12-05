@@ -3,7 +3,11 @@ package com.campus.activities;
 import java.io.ByteArrayInputStream;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
@@ -17,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -135,7 +140,7 @@ class ActivityPublicationWebTest {
     }
 
     @Test
-    void draftIsSavedInMysqlAndRemainsPrivateUntilPublished() throws Exception {
+    void unpublishedActivityRemainsPrivateAndRejectsRegistration() throws Exception {
         var activity = createActivity();
         web.perform(get("/admin/activities").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
@@ -143,6 +148,8 @@ class ActivityPublicationWebTest {
                 .andExpect(content().string(containsString("未发布")));
         web.perform(get("/activities/{id}", activity.publicId())).andExpect(status().isNotFound());
         web.perform(get("/registration/{id}", activity.publicId())).andExpect(status().isNotFound());
+        web.perform(submitRegistration("/registration/" + activity.publicId(), "示例参与人", "13800001234", "1"))
+                .andExpect(status().isNotFound());
         web.perform(get("/activities/{id}/registration-qr.png", activity.publicId()))
                 .andExpect(status().isNotFound());
     }
@@ -252,6 +259,147 @@ class ActivityPublicationWebTest {
         web.perform(get("/activities/{id}", late.publicId())).andExpect(status().isNotFound());
     }
 
+    @Test
+    void publicRegistrationIsSavedAndVisibleOnlyInTheAdministratorList() throws Exception {
+        String title = "扫码报名活动-" + UUID.randomUUID();
+        String registrationPath = publishAndOpenRegistration(title, 2);
+        web.perform(get(registrationPath))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("姓名")))
+                .andExpect(content().string(containsString("手机号")))
+                .andExpect(content().string(containsString("计算机学院")));
+
+        web.perform(submitRegistration(registrationPath, "示例参与人", "13800001234", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("报名成功")))
+                .andExpect(content().string(not(containsString("13800001234"))));
+
+        web.perform(get(registrationPath))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("示例参与人"))));
+        String row = activityRow(adminListPage(), title);
+        assertThat(row).contains("1 / 2");
+        String detailsPath = linkTarget(row, "href", "/admin/activities/");
+        web.perform(get(detailsPath))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", endsWith("/login")));
+        web.perform(get(detailsPath).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("示例参与人")))
+                .andExpect(content().string(containsString("13800001234")))
+                .andExpect(content().string(containsString("计算机学院")));
+    }
+
+    @ParameterizedTest
+    @CsvSource(textBlock = """
+            '', 13800001234, 1, 请填写姓名
+            示例参与人, '', 1, 请填写手机号
+            示例参与人, 12345678901, 1, 请输入有效的中国大陆手机号
+            示例参与人, 13800001234, '', 请选择学院
+            示例参与人, 13800001234, 9999, 请选择有效的学院
+            示例参与人, 13800001234, other, 请选择有效的学院
+            """)
+    void invalidRegistrationShowsAFieldMessageAndDoesNotTakeAPlace(
+            String name, String mobile, String college, String message) throws Exception {
+        String title = "校验报名字段-" + UUID.randomUUID();
+        String path = publishAndOpenRegistration(title, 2);
+
+        web.perform(submitRegistration(path, name, mobile, college))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(message)));
+        assertThat(activityRow(adminListPage(), title)).contains("0 / 2");
+    }
+
+    @Test
+    void sameMobileCanRegisterOncePerActivityIncludingWhenTheFirstActivityIsFull() throws Exception {
+        String firstTitle = "第一场活动-" + UUID.randomUUID();
+        String first = publishAndOpenRegistration(firstTitle, 1);
+
+        web.perform(submitRegistration(first, "报名测试", " 13800001234 ", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("报名成功")));
+        web.perform(submitRegistration(first, "再次提交", "13800001234", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("已报名")));
+        assertThat(activityRow(adminListPage(), firstTitle)).contains("1 / 1");
+
+        String secondTitle = "第二场活动-" + UUID.randomUUID();
+        String second = publishAndOpenRegistration(secondTitle, 2);
+        web.perform(submitRegistration(second, "报名测试", "13800001234", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("报名成功")));
+        assertThat(activityRow(adminListPage(), secondTitle)).contains("1 / 2");
+    }
+
+    @Test
+    void savedRegistrationLinkCannotAcceptSubmissionAtTheDeadline() throws Exception {
+        String title = "截止边界活动-" + UUID.randomUUID();
+        String path = publishAndOpenRegistration(title, 2);
+        at("2026-12-10T04:15:00Z");
+
+        web.perform(get(path))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("报名已截止")))
+                .andExpect(content().string(not(containsString("提交报名"))));
+        web.perform(submitRegistration(path, "截止后报名", "13800001234", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("报名已截止")))
+                .andExpect(content().string(not(containsString("报名成功"))));
+        assertThat(activityRow(adminListPage(), title)).contains("0 / 2");
+    }
+
+    @Test
+    void concurrentSubmissionsContendForExactlyOneRemainingPlace() throws Exception {
+        String title = "名额竞争活动-" + UUID.randomUUID();
+        String path = publishAndOpenRegistration(title, 2);
+        web.perform(submitRegistration(path, "已有报名", "13800001234", "1"))
+                .andExpect(content().string(containsString("报名成功")));
+
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        try (var submissions = Executors.newFixedThreadPool(2)) {
+            var first = submissions.submit(() -> concurrentSubmission(path, "13800001235", ready, start));
+            var second = submissions.submit(() -> concurrentSubmission(path, "13800001236", ready, start));
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            var results = List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
+            assertThat(results.stream().filter(result -> result.contains("报名成功"))).hasSize(1);
+            assertThat(results.stream().filter(result -> result.contains("已满员"))).hasSize(1);
+        }
+        assertThat(activityRow(adminListPage(), title)).contains("2 / 2");
+        web.perform(get(path))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("已满员")))
+                .andExpect(content().string(not(containsString("提交报名"))));
+    }
+
+    private String concurrentSubmission(String path, String mobile, CountDownLatch ready, CountDownLatch start)
+            throws Exception {
+        ready.countDown();
+        assertThat(start.await(10, TimeUnit.SECONDS)).isTrue();
+        return web.perform(submitRegistration(path, "争抢名额", mobile, "1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    private String publishAndOpenRegistration(String title, int capacity) throws Exception {
+        web.perform(submitActivity(title, "2026-12-10T14:00", "2026-12-10T16:00", "2026-12-10T12:15", capacity))
+                .andExpect(redirectedUrl("/admin/activities"));
+
+        String publishPath = linkTarget(activityRow(adminListPage(), title), "action", "/admin/activities/");
+        web.perform(post(publishPath).with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl("/admin/activities"));
+
+        String posterPath = linkTarget(activityRow(adminListPage(), title), "href", "/activities/");
+        String poster = web.perform(get(posterPath)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return linkTarget(poster, "href", "/registration/");
+    }
+
+    private MockHttpServletRequestBuilder submitRegistration(String path, String name, String mobile, String college) {
+        return post(path).with(csrf()).param("name", name).param("mobile", mobile).param("collegeId", college);
+    }
+
     private String adminListPage() throws Exception {
         return web.perform(get("/admin/activities").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
@@ -271,6 +419,11 @@ class ActivityPublicationWebTest {
     }
 
     private MockHttpServletRequestBuilder submitActivity(String title, String startsAt, String endsAt, String deadline) {
+        return submitActivity(title, startsAt, endsAt, deadline, 30);
+    }
+
+    private MockHttpServletRequestBuilder submitActivity(
+            String title, String startsAt, String endsAt, String deadline, int capacity) {
         return post("/admin/activities").with(user("admin").roles("ADMIN")).with(csrf())
                 .param("title", title)
                 .param("description", "课程收获与实践经验分享")
@@ -279,7 +432,7 @@ class ActivityPublicationWebTest {
                 .param("startsAt", startsAt)
                 .param("endsAt", endsAt)
                 .param("registrationDeadline", deadline)
-                .param("capacity", "30");
+                .param("capacity", Integer.toString(capacity));
     }
 
     private StoredActivity createActivity() throws Exception {
