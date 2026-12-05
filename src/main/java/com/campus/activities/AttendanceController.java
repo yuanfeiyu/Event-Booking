@@ -30,7 +30,7 @@ class AttendanceController {
     @GetMapping("/attendance/{publicId}")
     String attendance(@PathVariable String publicId, Model model) {
         model.addAttribute("attendance", new AttendanceForm(null));
-        return attendancePage(publicId, model);
+        return attendancePage(publicId, model, false);
     }
 
     @PostMapping("/attendance/{publicId}")
@@ -41,7 +41,10 @@ class AttendanceController {
             Model model) {
         if (!errors.hasErrors()) {
             switch (attendance.checkIn(publicId, form.mobile())) {
-                case CHECKED_IN -> model.addAttribute("attendanceNotice", "签到成功。");
+                case CHECKED_IN -> {
+                    model.addAttribute("attendanceNotice", "签到成功。");
+                    return attendancePage(publicId, model, true);
+                }
                 case ALREADY_CHECKED_IN -> model.addAttribute("attendanceNotice", "该手机号已签到。");
                 case NOT_STARTED -> model.addAttribute("attendanceProblem", "签到未开始。");
                 case ENDED -> model.addAttribute("attendanceProblem", "签到已结束。");
@@ -49,12 +52,12 @@ class AttendanceController {
                 case UNAVAILABLE -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             }
         }
-        return attendancePage(publicId, model);
+        return attendancePage(publicId, model, false);
     }
 
-    private String attendancePage(String publicId, Model model) {
-        Activity activity = activities.findPublished(publicId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    private String attendancePage(String publicId, Model model, boolean recorded) {
+        var published = recorded ? activities.findPublishedForReceipt(publicId) : activities.findPublished(publicId);
+        Activity activity = published.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var now = CampusActivitiesApplication.campusTime(clock);
         var status = AttendanceWindow.at(activity.startsAt(), activity.endsAt(), now);
 

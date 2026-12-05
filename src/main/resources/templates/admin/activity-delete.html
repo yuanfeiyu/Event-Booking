@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('确认删除活动')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: admin-header}"></header>
+<main class="shell workspace form-page">
+    <a class="back-link" th:href="@{/admin/activities/{id}(id=${activity.id()})}">← 报名名单</a>
+    <div class="page-heading"><h1>确认删除活动</h1></div>
+    <form class="panel activity-form" th:action="@{/admin/activities/{id}/delete(id=${activity.id()})}" method="post">
+        <h2 th:text="${activity.title()}"></h2>
+        <p>删除后，原海报、报名和签到入口将关闭。已有报名和签到记录仍可在活动详情中核对。</p>
+        <div class="form-actions">
+            <button class="button button-danger" type="submit">确认删除</button>
+            <a class="button button-secondary" th:href="@{/admin/activities/{id}(id=${activity.id()})}">取消</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

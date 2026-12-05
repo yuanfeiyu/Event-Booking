@@ -7,14 +7,16 @@
     <a class="back-link" th:href="@{/admin/activities}">← 活动管理</a>
     <div class="page-heading">
         <h1 th:text="${activity.title()}"></h1>
-        <div class="page-actions">
+        <div th:unless="${activity.deleted()}" class="page-actions">
             <a class="button button-secondary" th:href="@{/admin/activities/{id}/edit(id=${activity.id()})}">编辑活动</a>
             <a th:if="${activity.publishedAt() != null}" class="button button-secondary"
                th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
             <a th:if="${activity.publishedAt() != null}" class="button button-primary"
                th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">打开签到二维码</a>
+            <a class="button button-danger" th:href="@{/admin/activities/{id}/delete(id=${activity.id()})}">删除活动</a>
         </div>
     </div>
+    <p class="notice" th:if="${activity.deleted()}" role="status">活动已删除，报名和签到历史仍可核对。</p>
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
     <section aria-labelledby="registration-list-heading">
         <div class="page-heading">

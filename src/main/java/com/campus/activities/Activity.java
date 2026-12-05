@@ -15,7 +15,8 @@ record Activity(
         LocalDateTime registrationDeadline,
         int capacity,
         long registrationCount,
-        LocalDateTime publishedAt) {
+        LocalDateTime publishedAt,
+        boolean deleted) {
 
     Status statusAt(LocalDateTime time) {
         if (publishedAt == null) {

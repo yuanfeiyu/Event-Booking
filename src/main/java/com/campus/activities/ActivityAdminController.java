@@ -67,9 +67,24 @@ class ActivityAdminController {
 
     @GetMapping("/admin/activities/{id}")
     String details(@PathVariable long id, Model model) {
-        model.addAttribute("activity", requireActivity(id));
+        model.addAttribute("activity", activities.find(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
         model.addAttribute("registrations", registrations.list(id));
         return "admin/activity-details";
+    }
+
+    @GetMapping("/admin/activities/{id}/delete")
+    String confirmDeletion(@PathVariable long id, Model model) {
+        model.addAttribute("activity", requireActiveActivity(id));
+        return "admin/activity-delete";
+    }
+
+    @PostMapping("/admin/activities/{id}/delete")
+    String delete(@PathVariable long id) {
+        if (!activities.markDeleted(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return "redirect:/admin/activities/" + id;
     }
 
     @GetMapping(value = "/admin/activities/{id}/attendance-qr.png", produces = MediaType.IMAGE_PNG_VALUE)
@@ -105,7 +120,7 @@ class ActivityAdminController {
 
     @GetMapping("/admin/activities/{id}/edit")
     String editActivity(@PathVariable long id, Model model) {
-        Activity activity = requireActivity(id);
+        Activity activity = requireActiveActivity(id);
         var form = new ActivityForm(
                 activity.title(), activity.typeId(), activity.description(), activity.venue(),
                 activity.startsAt(), activity.endsAt(), activity.registrationDeadline(), activity.capacity());
@@ -138,7 +153,7 @@ class ActivityAdminController {
                                 result.registrationCount(), result.registrationCount()));
             }
         }
-        return editPage(requireActivity(id), form, types, model);
+        return editPage(requireActiveActivity(id), form, types, model);
     }
 
     private String editPage(
@@ -150,8 +165,9 @@ class ActivityAdminController {
         return "admin/activity-form";
     }
 
-    private Activity requireActivity(long id) {
-        return activities.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    private Activity requireActiveActivity(long id) {
+        return activities.find(id).filter(activity -> !activity.deleted())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @PostMapping("/admin/activities/{id}/publish")
@@ -159,8 +175,7 @@ class ActivityAdminController {
         if (activities.publish(id, CampusActivitiesApplication.campusTime(clock))) {
             redirect.addFlashAttribute("notice", "活动已发布。");
         } else {
-            Activity activity = activities.find(id)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+            Activity activity = requireActiveActivity(id);
             if (activity.publishedAt() == null) {
                 redirect.addFlashAttribute("error", "报名截止时间已到，无法发布。");
             } else {

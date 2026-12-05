@@ -47,6 +47,8 @@ button { cursor: pointer; }
 .button-primary:hover { background: var(--forest-dark); }
 .button-secondary { color: var(--ink); background: var(--paper); border-color: #c9d8cb; }
 .button-secondary:hover { background: #ecf3e9; border-color: #a5bfa6; }
+.button-danger { color: var(--alert); background: var(--paper); border-color: var(--alert); }
+.button-danger:hover { background: var(--alert-bg); }
 .button-small { padding: 7px 12px; min-height: 36px; font-size: 13px; }
 .empty-state { display: grid; min-height: 280px; place-content: center; justify-items: center; gap: 13px; padding: 34px; text-align: center; }
 .empty-state p, .muted, .field-help { color: var(--muted); }

@@ -14,14 +14,16 @@ class ActivityRepository {
 
     private static final String SELECT_ACTIVITY = """
             SELECT a.id, a.public_id, a.type_id, t.name AS type_name, a.title, a.description, a.venue,
-                   a.starts_at, a.ends_at, a.registration_deadline, a.capacity, a.published_at,
+                   a.starts_at, a.ends_at, a.registration_deadline, a.capacity, a.published_at, a.deleted,
                    (SELECT COUNT(*) FROM activity_registrations r WHERE r.activity_id = a.id) AS registration_count
             FROM activities a
             JOIN activity_types t ON t.id = a.type_id
             """;
 
     private static final String PUBLISHED = "a.published_at IS NOT NULL";
+    private static final String NOT_DELETED = "a.deleted = FALSE";
     private static final String PUBLISHED_BY_PUBLIC_ID = "WHERE a.public_id = :publicId AND " + PUBLISHED;
+    private static final String PUBLIC_ACTIVITY = PUBLISHED_BY_PUBLIC_ID + " AND " + NOT_DELETED;
 
     private static final RowMapper<Activity> ACTIVITY_ROW = (row, rowNumber) -> new Activity(
             row.getLong("id"),
@@ -36,7 +38,8 @@ class ActivityRepository {
             row.getObject("registration_deadline", LocalDateTime.class),
             row.getInt("capacity"),
             row.getLong("registration_count"),
-            row.getObject("published_at", LocalDateTime.class));
+            row.getObject("published_at", LocalDateTime.class),
+            row.getBoolean("deleted"));
 
     private static final String SELECT_LOCKED_ACTIVITY = """
             SELECT a.id, a.starts_at, a.ends_at, a.registration_deadline, a.capacity
@@ -57,7 +60,8 @@ class ActivityRepository {
     }
 
     List<Activity> list() {
-        return database.sql(SELECT_ACTIVITY + "ORDER BY a.id DESC").query(ACTIVITY_ROW).list();
+        return database.sql(SELECT_ACTIVITY + "WHERE " + NOT_DELETED + " ORDER BY a.id DESC")
+                .query(ACTIVITY_ROW).list();
     }
 
     Optional<Activity> find(long id) {
@@ -68,6 +72,14 @@ class ActivityRepository {
     }
 
     Optional<Activity> findPublished(String publicId) {
+        return database.sql(SELECT_ACTIVITY + PUBLIC_ACTIVITY)
+                .param("publicId", publicId)
+                .query(ACTIVITY_ROW)
+                .optional();
+    }
+
+    // Only an already accepted submission may render its receipt after a concurrent deletion.
+    Optional<Activity> findPublishedForReceipt(String publicId) {
         return database.sql(SELECT_ACTIVITY + PUBLISHED_BY_PUBLIC_ID)
                 .param("publicId", publicId)
                 .query(ACTIVITY_ROW)
@@ -75,21 +87,22 @@ class ActivityRepository {
     }
 
     Optional<String> findPublishedPublicId(long id) {
-        return database.sql("SELECT a.public_id FROM activities a WHERE a.id = :id AND " + PUBLISHED)
+        return database.sql("SELECT a.public_id FROM activities a WHERE a.id = :id AND " + PUBLISHED
+                + " AND " + NOT_DELETED)
                 .param("id", id)
                 .query(String.class)
                 .optional();
     }
 
     Optional<LockedActivity> lockPublishedWindow(String publicId) {
-        return database.sql(SELECT_LOCKED_ACTIVITY + PUBLISHED_BY_PUBLIC_ID + " FOR UPDATE")
+        return database.sql(SELECT_LOCKED_ACTIVITY + PUBLIC_ACTIVITY + " FOR UPDATE")
                 .param("publicId", publicId)
                 .query(LOCKED_ACTIVITY_ROW)
                 .optional();
     }
 
     Optional<LockedActivity> lockForEdit(long id) {
-        return database.sql(SELECT_LOCKED_ACTIVITY + "WHERE a.id = :id FOR UPDATE")
+        return database.sql(SELECT_LOCKED_ACTIVITY + "WHERE a.id = :id AND " + NOT_DELETED + " FOR UPDATE")
                 .param("id", id)
                 .query(LOCKED_ACTIVITY_ROW)
                 .optional();
@@ -151,10 +164,17 @@ class ActivityRepository {
         return database.sql("""
                 UPDATE activities
                 SET published_at = :time
-                WHERE id = :id AND published_at IS NULL AND registration_deadline > :time
+                WHERE id = :id AND deleted = FALSE AND published_at IS NULL AND registration_deadline > :time
                 """)
                 .param("id", id)
                 .param("time", time)
+                .update() == 1;
+    }
+
+    boolean markDeleted(long id) {
+        // The update takes the same activity row lock used for editing, registration and attendance.
+        return database.sql("UPDATE activities SET deleted = TRUE WHERE id = :id AND deleted = FALSE")
+                .param("id", id)
                 .update() == 1;
     }
 

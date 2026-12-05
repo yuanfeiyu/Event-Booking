@@ -33,7 +33,7 @@ class RegistrationController {
     @GetMapping("/registration/{publicId}")
     String registration(@PathVariable String publicId, Model model) {
         model.addAttribute("registration", new RegistrationForm(null, null, null));
-        return registrationPage(publicId, model);
+        return registrationPage(publicId, model, false);
     }
 
     @PostMapping("/registration/{publicId}")
@@ -44,7 +44,10 @@ class RegistrationController {
             Model model) {
         if (!errors.hasErrors()) {
             switch (service.register(publicId, form)) {
-                case REGISTERED -> model.addAttribute("registrationNotice", "报名成功。");
+                case REGISTERED -> {
+                    model.addAttribute("registrationNotice", "报名成功。");
+                    return registrationPage(publicId, model, true);
+                }
                 case ALREADY_REGISTERED -> model.addAttribute("registrationNotice", "该手机号已报名。");
                 case FULL -> model.addAttribute("registrationProblem", "本场活动已满员。");
                 case CLOSED -> model.addAttribute("registrationProblem", "本场活动的报名已截止。");
@@ -52,12 +55,12 @@ class RegistrationController {
                 case UNAVAILABLE -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             }
         }
-        return registrationPage(publicId, model);
+        return registrationPage(publicId, model, false);
     }
 
-    private String registrationPage(String publicId, Model model) {
-        Activity activity = activities.findPublished(publicId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    private String registrationPage(String publicId, Model model, boolean recorded) {
+        var published = recorded ? activities.findPublishedForReceipt(publicId) : activities.findPublished(publicId);
+        Activity activity = published.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Activity.Status status = activity.statusAt(CampusActivitiesApplication.campusTime(clock));
         boolean full = activity.registrationCount() >= activity.capacity();
         boolean showForm = status == Activity.Status.OPEN && !full && !model.containsAttribute("registrationNotice");
