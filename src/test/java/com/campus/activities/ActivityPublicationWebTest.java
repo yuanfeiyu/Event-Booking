@@ -403,7 +403,7 @@ class ActivityPublicationWebTest {
     }
 
     @Test
-    void eligibleParticipantScansThePrivateAttendanceCodeAndAppearsAsCheckedIn() throws Exception {
+    void adminDisplayedAttendanceCodeLetsARegisteredParticipantCheckIn() throws Exception {
         String title = "现场签到活动-" + UUID.randomUUID();
         String registration = publishAndOpenRegistration(title, 2);
         web.perform(submitRegistration(registration, "签到参与人", "13800001235", "1"))
