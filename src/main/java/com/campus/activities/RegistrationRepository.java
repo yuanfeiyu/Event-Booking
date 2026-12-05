@@ -2,7 +2,6 @@ package com.campus.activities;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -25,20 +24,6 @@ class RegistrationRepository {
     boolean hasCollege(long collegeId) {
         return database.sql("SELECT EXISTS (SELECT 1 FROM colleges WHERE id = :id)")
                 .param("id", collegeId).query(Boolean.class).single();
-    }
-
-    Optional<RegistrationWindow> lockPublishedActivity(String publicId) {
-        return database.sql("""
-                SELECT id, registration_deadline, capacity
-                FROM activities
-                WHERE public_id = :publicId AND published_at IS NOT NULL
-                FOR UPDATE
-                """)
-                .param("publicId", publicId)
-                .query((row, number) -> new RegistrationWindow(
-                        row.getLong("id"), row.getObject("registration_deadline", LocalDateTime.class),
-                        row.getInt("capacity")))
-                .optional();
     }
 
     boolean exists(long activityId, String mobile) {
@@ -86,8 +71,6 @@ class RegistrationRepository {
                         row.getString("participant_name"), row.getString("mobile"), row.getString("college_name")))
                 .list();
     }
-
-    record RegistrationWindow(long activityId, LocalDateTime deadline, int capacity) {}
 
     record College(long id, String name) {}
 

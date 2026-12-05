@@ -45,7 +45,7 @@ class RegistrationController {
         if (!errors.hasErrors()) {
             switch (service.register(publicId, form)) {
                 case REGISTERED -> model.addAttribute("registrationNotice", "报名成功。");
-                case ALREADY_REGISTERED -> model.addAttribute("registrationProblem", "该手机号已报名。");
+                case ALREADY_REGISTERED -> model.addAttribute("registrationNotice", "该手机号已报名。");
                 case FULL -> model.addAttribute("registrationProblem", "本场活动已满员。");
                 case CLOSED -> model.addAttribute("registrationProblem", "本场活动的报名已截止。");
                 case UNKNOWN_COLLEGE -> errors.rejectValue("collegeId", "unknownCollege", "请选择有效的学院");

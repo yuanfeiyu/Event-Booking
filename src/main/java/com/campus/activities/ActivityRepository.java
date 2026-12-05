@@ -20,6 +20,8 @@ class ActivityRepository {
             JOIN activity_types t ON t.id = a.type_id
             """;
 
+    private static final String PUBLISHED_BY_PUBLIC_ID = "WHERE a.public_id = :publicId AND a.published_at IS NOT NULL";
+
     private static final RowMapper<Activity> ACTIVITY_ROW = (row, rowNumber) -> new Activity(
             row.getLong("id"),
             row.getString("public_id"),
@@ -52,9 +54,21 @@ class ActivityRepository {
     }
 
     Optional<Activity> findPublished(String publicId) {
-        return database.sql(SELECT_ACTIVITY + "WHERE a.public_id = :publicId AND a.published_at IS NOT NULL")
+        return database.sql(SELECT_ACTIVITY + PUBLISHED_BY_PUBLIC_ID)
                 .param("publicId", publicId)
                 .query(ACTIVITY_ROW)
+                .optional();
+    }
+
+    Optional<RegistrationWindow> lockPublishedRegistrationWindow(String publicId) {
+        return database.sql("""
+                SELECT a.id, a.registration_deadline, a.capacity
+                FROM activities a
+                """ + PUBLISHED_BY_PUBLIC_ID + " FOR UPDATE")
+                .param("publicId", publicId)
+                .query((row, number) -> new RegistrationWindow(
+                        row.getLong("id"), row.getObject("registration_deadline", LocalDateTime.class),
+                        row.getInt("capacity")))
                 .optional();
     }
 
@@ -92,6 +106,8 @@ class ActivityRepository {
                 .param("time", time)
                 .update() == 1;
     }
+
+    record RegistrationWindow(long activityId, LocalDateTime deadline, int capacity) {}
 
     record ActivityType(long id, String name) {}
 }

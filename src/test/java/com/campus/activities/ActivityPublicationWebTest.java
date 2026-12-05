@@ -349,6 +349,22 @@ class ActivityPublicationWebTest {
     }
 
     @Test
+    void repeatSubmissionAtTheDeadlineAcknowledgesTheExistingRegistration() throws Exception {
+        String title = "已报名的截止边界活动-" + UUID.randomUUID();
+        String path = publishAndOpenRegistration(title, 2);
+        web.perform(submitRegistration(path, "已报名参与人", "13800001234", "1"))
+                .andExpect(content().string(containsString("报名成功")));
+
+        at("2026-12-10T04:15:00Z");
+        web.perform(submitRegistration(path, "已报名参与人", "13800001234", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("该手机号已报名")))
+                .andExpect(content().string(containsString("报名已截止")))
+                .andExpect(content().string(not(containsString("提交报名"))));
+        assertThat(activityRow(adminListPage(), title)).contains("1 / 2");
+    }
+
+    @Test
     void concurrentSubmissionsContendForExactlyOneRemainingPlace() throws Exception {
         String title = "名额竞争活动-" + UUID.randomUUID();
         String path = publishAndOpenRegistration(title, 2);
