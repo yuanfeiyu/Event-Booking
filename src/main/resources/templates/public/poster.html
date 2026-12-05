@@ -11,6 +11,16 @@
             <div th:replace="~{fragments/activity :: details(${activity})}"></div>
             <h2>活动简介</h2>
             <p class="activity-description" th:text="${activity.description()}"></p>
+            <section class="form-stack poster-materials" th:if="${activity.liveUrl() != null or activity.attachmentName() != null}">
+                <h2>活动材料</h2>
+                <div class="page-actions">
+                    <a class="button button-secondary" th:if="${activity.liveUrl() != null}"
+                       th:href="${activity.liveUrl()}" rel="noreferrer">打开直播链接</a>
+                    <a class="button button-secondary" th:if="${activity.attachmentName() != null}"
+                       th:href="@{/activities/{id}/attachment(id=${activity.publicId()})}"
+                       th:text="|下载 ${activity.attachmentName()}|">下载附件</a>
+                </div>
+            </section>
         </section>
         <aside class="qr-card" aria-labelledby="registration-heading">
             <h2 id="registration-heading">报名入口</h2>

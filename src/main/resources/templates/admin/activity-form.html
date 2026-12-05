@@ -6,7 +6,7 @@
 <main class="shell workspace form-page">
     <a class="back-link" th:href="@{/admin/activities}">← 活动管理</a>
     <div class="page-heading"><h1 th:text="${editingActivity == null ? '创建活动' : '编辑活动'}">创建活动</h1></div>
-    <form class="panel activity-form" th:action="${editingActivity == null} ? @{/admin/activities} : @{/admin/activities/{id}/edit(id=${editingActivity.id()})}" th:object="${form}" method="post">
+    <form class="panel activity-form" th:action="${editingActivity == null} ? @{/admin/activities} : @{/admin/activities/{id}/edit(id=${editingActivity.id()})}" th:object="${form}" method="post" enctype="multipart/form-data">
         <p th:if="${#fields.hasAnyErrors() and !#fields.hasGlobalErrors()}" class="notice error" role="alert">请检查下方标出的字段。</p>
         <div th:if="${#fields.hasGlobalErrors()}" class="notice error" role="alert">
             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
@@ -93,6 +93,26 @@
             </div>
             <p class="field-help" th:unless="${scheduleLocked}">报名截止时间可以与活动开始时间相同。</p>
             <p class="field-help" th:if="${textTimeInput == true and !scheduleLocked}">含小数秒的时间请沿用输入框中的格式。</p>
+        </fieldset>
+        <fieldset>
+            <legend>活动材料 <small>选填</small></legend>
+            <div class="form-grid">
+                <label class="field span-two">
+                    <span>直播链接</span>
+                    <input type="url" th:field="*{liveUrl}" th:errorclass="invalid" maxlength="2048" placeholder="https://">
+                    <small class="field-error" th:errors="*{liveUrl}"></small>
+                </label>
+                <label class="field span-two">
+                    <span th:text="${editingActivity != null and editingActivity.attachmentName() != null ? '替换附件' : '上传附件'}">上传附件</span>
+                    <input type="file" name="attachment" th:errorclass="invalid" th:field="*{attachment}">
+                    <small class="field-help">单个文件，最大 5 MB。</small>
+                    <small class="field-error" th:errors="*{attachment}"></small>
+                </label>
+            </div>
+            <div th:if="${editingActivity != null and editingActivity.attachmentName() != null}">
+                <p class="field-help" th:text="|当前附件：${editingActivity.attachmentName()}|"></p>
+                <label><input type="checkbox" th:field="*{removeAttachment}"> 移除当前附件</label>
+            </div>
         </fieldset>
         <div class="form-actions">
             <button class="button button-primary" type="submit" th:text="${editingActivity == null ? '保存草稿' : '保存修改'}">保存草稿</button>

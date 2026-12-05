@@ -111,7 +111,7 @@ class ActivityAdminController {
 
     @GetMapping("/admin/activities/new")
     String newActivity(Model model) {
-        model.addAttribute("form", new ActivityForm(null, null, null, null, null, null, null, null));
+        model.addAttribute("form", new ActivityForm(null, null, null, null, null, null, null, null, null, null, null));
         model.addAttribute("types", activities.types());
         return "admin/activity-form";
     }
@@ -124,11 +124,12 @@ class ActivityAdminController {
             RedirectAttributes redirect) {
         var types = activities.types();
         validateForm(form, types, errors);
+        var materials = ActivityMaterials.read(form, errors);
         if (errors.hasErrors()) {
             model.addAttribute("types", types);
             return "admin/activity-form";
         }
-        activities.create(form);
+        activities.create(form, materials);
         redirect.addFlashAttribute("notice", "活动草稿已保存。");
         return REDIRECT_TO_LIST;
     }
@@ -138,7 +139,8 @@ class ActivityAdminController {
         Activity activity = requireNonDeletedActivity(id);
         var form = new ActivityForm(
                 activity.title(), activity.typeId(), activity.description(), activity.venue(),
-                activity.startsAt(), activity.endsAt(), activity.registrationDeadline(), activity.capacity());
+                activity.startsAt(), activity.endsAt(), activity.registrationDeadline(), activity.capacity(),
+                activity.liveUrl(), null, null);
         model.addAttribute("form", form);
         return editPage(activity, form, activities.types(), model);
     }
@@ -152,8 +154,9 @@ class ActivityAdminController {
             RedirectAttributes redirect) {
         var types = activities.types();
         validateForm(form, types, errors);
+        var materials = ActivityMaterials.read(form, errors);
         if (!errors.hasErrors()) {
-            var result = editing.update(id, form);
+            var result = editing.update(id, form, materials);
             switch (result.status()) {
                 case UPDATED -> {
                     redirect.addFlashAttribute("notice", "活动修改已保存。");

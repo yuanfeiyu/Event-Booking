@@ -16,7 +16,9 @@ record Activity(
         int capacity,
         long registrationCount,
         LocalDateTime publishedAt,
-        boolean deleted) {
+        boolean deleted,
+        String liveUrl,
+        String attachmentName) {
 
     Status statusAt(LocalDateTime time) {
         if (publishedAt == null) {

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.multipart.MultipartFile;
 
 record ActivityForm(
         @NotBlank(message = "请填写活动名称")
@@ -33,7 +34,11 @@ record ActivityForm(
         LocalDateTime registrationDeadline,
         @NotNull(message = "请填写人数上限")
         @Positive(message = "人数上限必须大于 0")
-        Integer capacity) {
+        Integer capacity,
+        @Size(max = 2048, message = "直播链接最多填写 2048 个字符")
+        String liveUrl,
+        MultipartFile attachment,
+        Boolean removeAttachment) {
 
     boolean needsTextTimeInput() {
         return Stream.of(startsAt, endsAt, registrationDeadline)

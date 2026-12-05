@@ -16,7 +16,7 @@ class ActivityEditingService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    Result update(long activityId, ActivityForm form) {
+    Result update(long activityId, ActivityForm form, ActivityMaterials materials) {
         // Registration and attendance also lock this activity row before their checks and writes.
         var locked = activities.lockForEdit(activityId);
         if (locked.isEmpty()) {
@@ -32,7 +32,7 @@ class ActivityEditingService {
             return new Result(Status.CAPACITY_TOO_LOW, registered);
         }
 
-        activities.update(activityId, form);
+        activities.update(activityId, form, materials);
         return new Result(Status.UPDATED, registered);
     }
 

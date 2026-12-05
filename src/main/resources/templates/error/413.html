@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('附件超过大小限制')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: admin-header}"></header>
+<main class="shell workspace">
+    <section class="panel empty-state">
+        <h1>附件超过大小限制</h1>
+        <p>请返回活动表单，重新选择不超过 5 MB 的附件。</p>
+        <a class="button button-secondary" th:href="@{/admin/activities}">返回活动管理</a>
+    </section>
+</main>
+</body>
+</html>

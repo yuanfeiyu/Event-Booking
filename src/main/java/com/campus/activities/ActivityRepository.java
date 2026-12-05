@@ -1,5 +1,6 @@
 package com.campus.activities;
 
+import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,7 @@ class ActivityRepository {
     private static final String SELECT_ACTIVITY = """
             SELECT a.id, a.public_id, a.type_id, t.name AS type_name, a.title, a.description, a.venue,
                    a.starts_at, a.ends_at, a.registration_deadline, a.capacity, a.published_at, a.deleted,
+                   a.live_url, a.attachment_name,
                    (SELECT COUNT(*) FROM activity_registrations r WHERE r.activity_id = a.id) AS registration_count
             FROM activities a
             JOIN activity_types t ON t.id = a.type_id
@@ -39,7 +41,9 @@ class ActivityRepository {
             row.getInt("capacity"),
             row.getLong("registration_count"),
             row.getObject("published_at", LocalDateTime.class),
-            row.getBoolean("deleted"));
+            row.getBoolean("deleted"),
+            row.getString("live_url"),
+            row.getString("attachment_name"));
 
     private static final String SELECT_LOCKED_ACTIVITY = """
             SELECT a.id, a.starts_at, a.ends_at, a.registration_deadline, a.capacity
@@ -75,6 +79,15 @@ class ActivityRepository {
         return database.sql(SELECT_ACTIVITY + PUBLIC_ACTIVITY)
                 .param("publicId", publicId)
                 .query(ACTIVITY_ROW)
+                .optional();
+    }
+
+    Optional<ActivityMaterials.Attachment> findPublishedAttachment(String publicId) {
+        return database.sql("SELECT a.attachment_name, a.attachment_content FROM activities a "
+                        + PUBLIC_ACTIVITY + " AND a.attachment_name IS NOT NULL")
+                .param("publicId", publicId)
+                .query((row, number) -> new ActivityMaterials.Attachment(
+                        row.getString("attachment_name"), row.getBytes("attachment_content")))
                 .optional();
     }
 
@@ -128,25 +141,41 @@ class ActivityRepository {
                 .list();
     }
 
-    void create(ActivityForm form) {
+    void create(ActivityForm form, ActivityMaterials materials) {
         var insert = database.sql("""
                 INSERT INTO activities (
-                    public_id, type_id, title, description, venue, starts_at, ends_at, registration_deadline, capacity
-                ) VALUES (:publicId, :typeId, :title, :description, :venue, :startsAt, :endsAt, :deadline, :capacity)
+                    public_id, type_id, title, description, venue, starts_at, ends_at, registration_deadline, capacity,
+                    live_url, attachment_name, attachment_content
+                ) VALUES (
+                    :publicId, :typeId, :title, :description, :venue, :startsAt, :endsAt, :deadline, :capacity,
+                    :liveUrl, :attachmentName, :attachmentContent
+                )
                 """)
                 .param("publicId", UUID.randomUUID().toString());
-        bindActivityForm(insert, form).update();
+        bindMaterials(bindActivityForm(insert, form), materials).update();
     }
 
-    void update(long id, ActivityForm form) {
+    void update(long id, ActivityForm form, ActivityMaterials materials) {
         var statement = database.sql("""
                 UPDATE activities
                 SET type_id = :typeId, title = :title, description = :description, venue = :venue,
-                    starts_at = :startsAt, ends_at = :endsAt, registration_deadline = :deadline, capacity = :capacity
+                    starts_at = :startsAt, ends_at = :endsAt, registration_deadline = :deadline, capacity = :capacity,
+                    live_url = CASE WHEN :changeLiveUrl THEN :liveUrl ELSE live_url END,
+                    attachment_name = CASE WHEN :changeAttachment THEN :attachmentName ELSE attachment_name END,
+                    attachment_content = CASE WHEN :changeAttachment THEN :attachmentContent ELSE attachment_content END
                 WHERE id = :id
                 """)
-                .param("id", id);
-        bindActivityForm(statement, form).update();
+                .param("id", id)
+                .param("changeLiveUrl", materials.submittedLiveUrl() != null)
+                .param("changeAttachment", materials.changesAttachment());
+        bindMaterials(bindActivityForm(statement, form), materials).update();
+    }
+
+    private JdbcClient.StatementSpec bindMaterials(JdbcClient.StatementSpec statement, ActivityMaterials materials) {
+        var replacement = materials.replacement();
+        return statement.param("liveUrl", materials.liveUrlToStore(), Types.VARCHAR)
+                .param("attachmentName", replacement == null ? null : replacement.name(), Types.VARCHAR)
+                .param("attachmentContent", replacement == null ? null : replacement.content(), Types.BLOB);
     }
 
     private JdbcClient.StatementSpec bindActivityForm(JdbcClient.StatementSpec statement, ActivityForm form) {
