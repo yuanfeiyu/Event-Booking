@@ -414,7 +414,8 @@ class ActivityPublicationWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("未签到")))
                 .andReturn().getResponse().getContentAsString();
-        String qrPath = linkTarget(roster, "href", rosterPath + "/");
+        String qrPath = rosterPath + "/attendance-qr.png";
+        assertThat(roster).contains("href=\"" + qrPath + "\"");
         web.perform(get(qrPath)).andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", endsWith("/login")));
         byte[] qr = web.perform(get(qrPath).with(user("admin").roles("ADMIN")))
