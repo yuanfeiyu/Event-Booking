@@ -4,14 +4,27 @@
 
 ## 本地启动
 
-需要 JDK 21 或更高版本、MySQL 8.0，以及 Maven Wrapper 首次下载发行版和依赖所需的网络访问。为本项目创建一个使用 utf8mb4 字符集的空 MySQL 数据库和专用账号，授予其该数据库的读写和迁移权限。Flyway 会在启动时迁移数据库，并插入演示用的活动类型和学院选项。
+需要 JDK 21 或更高版本、已启动的 Windows `MySQL80` 服务，以及 Maven Wrapper 首次下载发行版和依赖所需的网络访问。开发库 `campus_activities` 和集成测试库 `campus_activities_test` 都使用 `127.0.0.1:3306`，各自使用独立账号。直接连接已有的 `MySQL80` 服务即可。
 
-在项目根目录用 PowerShell 设置连接信息，替换下列示例中的数据库账号和密码。
+### 首次初始化开发库
+
+用有建库和授权权限的账号连接 `MySQL80`，为开发库创建账号。把示例密码换成自己的密码。若库和账号已经建好，直接使用现有账号和密码。
+
+```sql
+CREATE DATABASE IF NOT EXISTS campus_activities CHARACTER SET utf8mb4;
+CREATE USER 'campus_activity'@'localhost' IDENTIFIED BY '<开发库密码>';
+GRANT ALL PRIVILEGES ON `campus\_activities`.* TO 'campus_activity'@'localhost';
+```
+
+在项目根目录新建 `config/application.properties`，写入本机开发库密码。这个文件由 Spring Boot 在启动时读取，已加入 `.gitignore`。地址和账号默认来自 `src/main/resources/application.properties`。有需要时可通过 `ACTIVITY_DB_URL`、`ACTIVITY_DB_USER` 和 `ACTIVITY_DB_PASSWORD` 覆盖连接配置。
+
+```properties
+activity.db.password=<开发库密码>
+```
+
+在项目根目录用 PowerShell 启动。Flyway 会迁移开发库，并写入活动类型和学院选项。
 
 ```powershell
-$env:ACTIVITY_DB_URL = 'jdbc:mysql://127.0.0.1:3306/campus_activities'
-$env:ACTIVITY_DB_USER = 'campus_activity'
-$env:ACTIVITY_DB_PASSWORD = '<你的数据库密码>'
 $env:ACTIVITY_ADMIN_PASSWORD = '<首次启动时设置的管理员密码>'
 .\mvnw.cmd spring-boot:run
 ```
@@ -28,12 +41,19 @@ $env:ACTIVITY_ADMIN_PASSWORD = '<首次启动时设置的管理员密码>'
 
 ## Web 集成测试
 
-使用与开发数据库独立的 MySQL 测试库，提供可在该测试库执行 Flyway 迁移的账号。测试从登录、后台表单、发布和公开页面发起请求，并解码实际生成的二维码。
+在同一个 `MySQL80` 服务中初始化测试库。测试会写入活动、报名和签到数据，测试账号只授权访问这个独立的库。
+
+```sql
+CREATE DATABASE IF NOT EXISTS campus_activities_test CHARACTER SET utf8mb4;
+CREATE USER 'campus_test'@'localhost' IDENTIFIED BY '<测试库密码>';
+GRANT ALL PRIVILEGES ON `campus\_activities\_test`.* TO 'campus_test'@'localhost';
+```
+
+测试从登录、后台表单、发布和公开页面发起请求，并解码实际生成的二维码。测试库密码可保存在 `config/application.properties` 的 `activity.test-db.password`，也可通过 `ACTIVITY_TEST_DB_PASSWORD` 提供。
 
 ```powershell
 $env:ACTIVITY_TEST_DB_URL = 'jdbc:mysql://127.0.0.1:3306/campus_activities_test'
 $env:ACTIVITY_TEST_DB_USER = 'campus_test'
-$env:ACTIVITY_TEST_DB_PASSWORD = '<你的测试库密码>'
 .\mvnw.cmd test
 ```
 

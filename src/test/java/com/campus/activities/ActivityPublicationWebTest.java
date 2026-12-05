@@ -53,7 +53,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
     "spring.datasource.url=${ACTIVITY_TEST_DB_URL}",
     "spring.datasource.username=${ACTIVITY_TEST_DB_USER}",
-    "spring.datasource.password=${ACTIVITY_TEST_DB_PASSWORD}",
+    "spring.datasource.password=${ACTIVITY_TEST_DB_PASSWORD:${activity.test-db.password:}}",
     "app.admin.username=admin",
     "app.admin.password=LocalTest01!-Admin",
     "app.public-base-url=http://campus.test:8080"
