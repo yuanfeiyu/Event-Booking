@@ -3,6 +3,8 @@ package com.campus.activities;
 import java.io.ByteArrayInputStream;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
 
@@ -177,6 +179,51 @@ class ActivityPublicationWebTest {
     }
 
     @Test
+    void savingUnpublishedActivityAfterDeadlineDoesNotPromisePublication() throws Exception {
+        String title = "报名已截止的未发布活动-" + UUID.randomUUID();
+        var saved = web.perform(submitActivity(title, "2026-12-10T14:00", "2026-12-10T16:00", "2026-12-10T10:00"))
+                .andExpect(redirectedUrl("/admin/activities"))
+                .andReturn();
+
+        String adminPage = web.perform(get("/admin/activities").with(user("admin").roles("ADMIN"))
+                        .flashAttrs(saved.getFlashMap()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("活动草稿已保存。")))
+                .andExpect(content().string(not(containsString("活动已保存，可以发布。"))))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(activityRow(adminPage, title)).contains("未发布", "报名截止已过").doesNotContain("发布海报");
+    }
+
+    @Test
+    void crossYearActivityShowsUnambiguousBeijingDatesOnEachPage() throws Exception {
+        String title = "跨年活动-" + UUID.randomUUID();
+        web.perform(submitActivity(title, "2028-01-01T09:00", "2029-01-01T10:00", "2027-12-31T23:00"))
+                .andExpect(redirectedUrl("/admin/activities"));
+
+        String savedRow = activityRow(adminListPage(), title);
+        String publishPath = linkTarget(savedRow, "action", "/admin/activities/");
+        web.perform(post(publishPath).with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl("/admin/activities"));
+
+        String adminPage = adminListPage();
+        String publishedRow = activityRow(adminPage, title);
+        assertThat(publishedRow).contains("2028年01月01日", "2029年01月01日 10:00", "2026年12月10日 11:00");
+        assertThat(adminPage).contains("北京时间");
+
+        String posterPath = linkTarget(publishedRow, "href", "/activities/");
+        String poster = web.perform(get(posterPath)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(poster).contains("2028年01月01日 09:00", "2029年01月01日 10:00", "2027年12月31日 23:00", "北京时间");
+
+        String registrationPath = linkTarget(poster, "href", "/registration/");
+        String registration = web.perform(get(registrationPath)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(registration).contains("2028年01月01日 09:00", "2029年01月01日 10:00",
+                "2027年12月31日 23:00", "北京时间");
+    }
+
+    @Test
     void registrationDeadlineAndEndTimeAreInclusiveStateBoundaries() throws Exception {
         var activity = createActivity();
         web.perform(publish(activity)).andExpect(status().is3xxRedirection());
@@ -203,6 +250,36 @@ class ActivityPublicationWebTest {
         at("2026-12-10T04:15:00Z");
         web.perform(publish(late)).andExpect(flash().attribute("error", "报名截止时间已到，无法发布。"));
         web.perform(get("/activities/{id}", late.publicId())).andExpect(status().isNotFound());
+    }
+
+    private String adminListPage() throws Exception {
+        return web.perform(get("/admin/activities").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    private String activityRow(String page, String title) {
+        int titlePosition = page.indexOf(title);
+        assertThat(titlePosition).as("row for %s", title).isNotNegative();
+        return page.substring(page.lastIndexOf("<tr", titlePosition), page.indexOf("</tr>", titlePosition));
+    }
+
+    private String linkTarget(String markup, String attribute, String pathPrefix) {
+        var match = Pattern.compile(attribute + "=\"(" + Pattern.quote(pathPrefix) + "[^\"]+)\"").matcher(markup);
+        assertThat(match.find()).as("%s starting with %s", attribute, pathPrefix).isTrue();
+        return match.group(1);
+    }
+
+    private MockHttpServletRequestBuilder submitActivity(String title, String startsAt, String endsAt, String deadline) {
+        return post("/admin/activities").with(user("admin").roles("ADMIN")).with(csrf())
+                .param("title", title)
+                .param("description", "课程收获与实践经验分享")
+                .param("typeId", "1")
+                .param("venue", "图书馆报告厅")
+                .param("startsAt", startsAt)
+                .param("endsAt", endsAt)
+                .param("registrationDeadline", deadline)
+                .param("capacity", "30");
     }
 
     private StoredActivity createActivity() throws Exception {

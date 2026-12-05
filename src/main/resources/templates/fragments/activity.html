@@ -12,10 +12,11 @@
     <div>
         <dt>活动时间</dt>
         <dd><time th:text="${#temporals.format(activity.startsAt(), 'yyyy年MM月dd日 HH:mm')}"></time>
-            <span class="date-separator">至</span> <time th:text="${#temporals.format(activity.endsAt(), 'MM月dd日 HH:mm')}"></time></dd>
+            <span class="date-separator">至</span> <time th:text="${#temporals.format(activity.endsAt(), 'yyyy年MM月dd日 HH:mm')}"></time></dd>
     </div>
+    <div><dt>时区</dt><dd>北京时间</dd></div>
     <div><dt>活动地点</dt><dd th:text="${activity.venue()}"></dd></div>
-    <div><dt>报名截止</dt><dd><time th:text="${#temporals.format(activity.registrationDeadline(), 'MM月dd日 HH:mm')}"></time></dd></div>
+    <div><dt>报名截止</dt><dd><time th:text="${#temporals.format(activity.registrationDeadline(), 'yyyy年MM月dd日 HH:mm')}"></time></dd></div>
     <div><dt>人数上限</dt><dd th:text="|${activity.capacity()} 人|"></dd></div>
 </dl>
 </body>

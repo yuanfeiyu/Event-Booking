@@ -85,7 +85,7 @@ class ActivityAdminController {
             return "admin/new-activity";
         }
         activities.create(form);
-        redirect.addFlashAttribute("notice", "活动已保存，可以发布。");
+        redirect.addFlashAttribute("notice", "活动草稿已保存。");
         return REDIRECT_TO_LIST;
     }
 

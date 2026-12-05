@@ -18,7 +18,7 @@
     <section class="panel table-scroll" th:unless="${items.isEmpty()}" aria-label="活动列表">
         <table>
             <thead>
-            <tr><th scope="col">活动</th><th scope="col">举办时间</th><th scope="col">状态</th><th scope="col">发布时间</th><th scope="col">操作</th></tr>
+            <tr><th scope="col">活动</th><th scope="col">举办时间（北京时间）</th><th scope="col">状态</th><th scope="col">发布时间（北京时间）</th><th scope="col">操作</th></tr>
             </thead>
             <tbody>
             <tr th:each="item : ${items}" th:with="activity=${item.activity()}">
@@ -28,10 +28,10 @@
                 </td>
                 <td class="nowrap">
                     <span th:text="${#temporals.format(activity.startsAt(), 'yyyy年MM月dd日')}"></span>
-                    <span class="muted display-block" th:text="|${#temporals.format(activity.startsAt(), 'HH:mm')} – ${#temporals.format(activity.endsAt(), 'MM月dd日 HH:mm')}|"></span>
+                    <span class="muted display-block" th:text="|${#temporals.format(activity.startsAt(), 'HH:mm')} – ${#temporals.format(activity.endsAt(), 'yyyy年MM月dd日 HH:mm')}|"></span>
                 </td>
                 <td><span class="status" th:classappend="${item.status().name() == 'OPEN'} ? 'status-open'" th:text="${item.status().label()}"></span></td>
-                <td class="nowrap muted" th:text="${activity.publishedAt() == null ? '—' : #temporals.format(activity.publishedAt(), 'MM月dd日 HH:mm')}"></td>
+                <td class="nowrap muted" th:text="${activity.publishedAt() == null ? '—' : #temporals.format(activity.publishedAt(), 'yyyy年MM月dd日 HH:mm')}"></td>
                 <td class="nowrap">
                     <form th:if="${item.canPublish()}" th:action="@{/admin/activities/{id}/publish(id=${activity.id()})}" method="post">
                         <button class="button button-small button-secondary" type="submit">发布海报</button>
