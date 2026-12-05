@@ -21,9 +21,9 @@ class SecurityConfiguration {
     SecurityFilterChain webSecurity(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.GET, "/", "/assets/**", "/activities/**", "/registration/**")
+                        .requestMatchers(HttpMethod.GET, "/", "/assets/**", "/activities/**", "/registration/**", "/attendance/*")
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/registration/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/registration/*", "/attendance/*").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())

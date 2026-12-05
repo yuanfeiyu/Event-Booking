@@ -2,6 +2,7 @@ package com.campus.activities;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -26,16 +27,12 @@ class RegistrationRepository {
                 .param("id", collegeId).query(Boolean.class).single();
     }
 
-    boolean exists(long activityId, String mobile) {
-        return database.sql("""
-                SELECT EXISTS (
-                    SELECT 1 FROM activity_registrations WHERE activity_id = :activityId AND mobile = :mobile
-                )
-                """)
+    Optional<Long> findId(long activityId, String mobile) {
+        return database.sql("SELECT id FROM activity_registrations WHERE activity_id = :activityId AND mobile = :mobile")
                 .param("activityId", activityId)
                 .param("mobile", mobile)
-                .query(Boolean.class)
-                .single();
+                .query(Long.class)
+                .optional();
     }
 
     long count(long activityId) {
@@ -60,19 +57,21 @@ class RegistrationRepository {
 
     List<RegistrationEntry> list(long activityId) {
         return database.sql("""
-                SELECT r.participant_name, r.mobile, c.name AS college_name
+                SELECT r.participant_name, r.mobile, c.name AS college_name, s.checked_in_at
                 FROM activity_registrations r
                 JOIN colleges c ON c.id = r.college_id
+                LEFT JOIN activity_attendances s ON s.registration_id = r.id
                 WHERE r.activity_id = :activityId
                 ORDER BY r.id
                 """)
                 .param("activityId", activityId)
                 .query((row, number) -> new RegistrationEntry(
-                        row.getString("participant_name"), row.getString("mobile"), row.getString("college_name")))
+                        row.getString("participant_name"), row.getString("mobile"), row.getString("college_name"),
+                        row.getObject("checked_in_at", LocalDateTime.class)))
                 .list();
     }
 
     record College(long id, String name) {}
 
-    record RegistrationEntry(String name, String mobile, String collegeName) {}
+    record RegistrationEntry(String name, String mobile, String collegeName, LocalDateTime checkedInAt) {}
 }

@@ -22,7 +22,7 @@ class RegistrationService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     Outcome register(String publicId, RegistrationForm form) {
         // Keep the activity locked through the capacity check and insert, even for its first registration.
-        var window = activities.lockPublishedRegistrationWindow(publicId);
+        var window = activities.lockPublishedWindow(publicId);
         if (window.isEmpty()) {
             return Outcome.UNAVAILABLE;
         }
@@ -31,7 +31,7 @@ class RegistrationService {
         if (!registrations.hasCollege(form.collegeId())) {
             return Outcome.UNKNOWN_COLLEGE;
         }
-        if (registrations.exists(activity.activityId(), form.mobile())) {
+        if (registrations.findId(activity.activityId(), form.mobile()).isPresent()) {
             return Outcome.ALREADY_REGISTERED;
         }
         if (!now.isBefore(activity.deadline())) {

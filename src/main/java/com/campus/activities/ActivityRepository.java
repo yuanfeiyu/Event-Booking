@@ -20,7 +20,8 @@ class ActivityRepository {
             JOIN activity_types t ON t.id = a.type_id
             """;
 
-    private static final String PUBLISHED_BY_PUBLIC_ID = "WHERE a.public_id = :publicId AND a.published_at IS NOT NULL";
+    private static final String PUBLISHED = "a.published_at IS NOT NULL";
+    private static final String PUBLISHED_BY_PUBLIC_ID = "WHERE a.public_id = :publicId AND " + PUBLISHED;
 
     private static final RowMapper<Activity> ACTIVITY_ROW = (row, rowNumber) -> new Activity(
             row.getLong("id"),
@@ -60,14 +61,24 @@ class ActivityRepository {
                 .optional();
     }
 
-    Optional<RegistrationWindow> lockPublishedRegistrationWindow(String publicId) {
+    Optional<String> findPublishedPublicId(long id) {
+        return database.sql("SELECT a.public_id FROM activities a WHERE a.id = :id AND " + PUBLISHED)
+                .param("id", id)
+                .query(String.class)
+                .optional();
+    }
+
+    Optional<PublishedActivityWindow> lockPublishedWindow(String publicId) {
         return database.sql("""
-                SELECT a.id, a.registration_deadline, a.capacity
+                SELECT a.id, a.starts_at, a.ends_at, a.registration_deadline, a.capacity
                 FROM activities a
                 """ + PUBLISHED_BY_PUBLIC_ID + " FOR UPDATE")
                 .param("publicId", publicId)
-                .query((row, number) -> new RegistrationWindow(
-                        row.getLong("id"), row.getObject("registration_deadline", LocalDateTime.class),
+                .query((row, number) -> new PublishedActivityWindow(
+                        row.getLong("id"),
+                        row.getObject("starts_at", LocalDateTime.class),
+                        row.getObject("ends_at", LocalDateTime.class),
+                        row.getObject("registration_deadline", LocalDateTime.class),
                         row.getInt("capacity")))
                 .optional();
     }
@@ -107,7 +118,8 @@ class ActivityRepository {
                 .update() == 1;
     }
 
-    record RegistrationWindow(long activityId, LocalDateTime deadline, int capacity) {}
+    record PublishedActivityWindow(
+            long activityId, LocalDateTime startsAt, LocalDateTime endsAt, LocalDateTime deadline, int capacity) {}
 
     record ActivityType(long id, String name) {}
 }

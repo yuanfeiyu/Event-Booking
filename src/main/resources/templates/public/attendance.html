@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('现场签到')}"></head>
+<body class="public-page">
+<header th:replace="~{fragments/layout :: public-header}"></header>
+<main class="shell shell-public poster">
+    <div th:replace="~{fragments/activity :: hero(${activity}, ${status})}"></div>
+    <section class="participation-content" aria-labelledby="attendance-heading">
+        <h2 id="attendance-heading">现场签到</h2>
+        <p th:if="${attendanceNotice}" class="notice" th:text="${attendanceNotice}" role="status"></p>
+        <p th:if="${attendanceProblem}" class="notice error" th:text="${attendanceProblem}" role="alert"></p>
+        <p th:if="${status.name() == 'NOT_STARTED' and attendanceProblem == null}" class="notice">签到未开始。</p>
+        <p th:if="${status.name() == 'ENDED' and attendanceProblem == null}" class="notice">签到已结束。</p>
+        <dl class="activity-details">
+            <div>
+                <dt>签到窗口</dt>
+                <dd><time th:text="${#temporals.format(attendanceOpensAt, 'yyyy年MM月dd日 HH:mm')}"></time>
+                    <span class="date-separator">至</span>
+                    <time th:text="${#temporals.format(activity.endsAt(), 'yyyy年MM月dd日 HH:mm')}"></time></dd>
+            </div>
+            <div><dt>时区</dt><dd>北京时间</dd></div>
+            <div><dt>活动地点</dt><dd th:text="${activity.venue()}"></dd></div>
+        </dl>
+        <form th:if="${showForm}" class="form-stack participation-form" method="post"
+              th:action="@{/attendance/{id}(id=${activity.publicId()})}" th:object="${attendance}">
+            <label class="field">
+                <span>报名手机号</span>
+                <input type="tel" th:field="*{mobile}" autocomplete="tel-national" inputmode="numeric"
+                       th:errorclass="invalid" required>
+                <small class="field-error" th:errors="*{mobile}"></small>
+            </label>
+            <button type="submit" class="button button-primary">提交签到</button>
+        </form>
+        <a class="button button-secondary" th:href="@{/activities/{id}(id=${activity.publicId()})}">查看活动海报</a>
+    </section>
+</main>
+</body>
+</html>

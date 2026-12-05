@@ -1,12 +1,17 @@
 package com.campus.activities;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.google.zxing.WriterException;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -27,11 +32,14 @@ class ActivityAdminController {
     private final ActivityRepository activities;
     private final RegistrationRepository registrations;
     private final Clock clock;
+    private final ActivityQrCodes qrCodes;
 
-    ActivityAdminController(ActivityRepository activities, RegistrationRepository registrations, Clock clock) {
+    ActivityAdminController(
+            ActivityRepository activities, RegistrationRepository registrations, Clock clock, ActivityQrCodes qrCodes) {
         this.activities = activities;
         this.registrations = registrations;
         this.clock = clock;
+        this.qrCodes = qrCodes;
     }
 
     @GetMapping("/")
@@ -61,6 +69,13 @@ class ActivityAdminController {
         model.addAttribute("activity", activity);
         model.addAttribute("registrations", registrations.list(id));
         return "admin/activity-details";
+    }
+
+    @GetMapping(value = "/admin/activities/{id}/attendance-qr.png", produces = MediaType.IMAGE_PNG_VALUE)
+    ResponseEntity<byte[]> attendanceQr(@PathVariable long id) throws IOException, WriterException {
+        String publicId = activities.findPublishedPublicId(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return qrCodes.image("attendance", publicId);
     }
 
     @GetMapping("/admin/activities/new")

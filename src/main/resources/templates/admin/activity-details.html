@@ -7,8 +7,11 @@
     <a class="back-link" th:href="@{/admin/activities}">← 活动管理</a>
     <div class="page-heading">
         <h1 th:text="${activity.title()}"></h1>
-        <a th:if="${activity.publishedAt() != null}" class="button button-secondary"
-           th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
+        <div class="page-actions" th:if="${activity.publishedAt() != null}">
+            <a class="button button-secondary" th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
+            <a class="button button-primary"
+               th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">打开签到二维码</a>
+        </div>
     </div>
     <section aria-labelledby="registration-list-heading">
         <div class="page-heading">
@@ -21,13 +24,20 @@
         <div class="panel table-scroll" th:unless="${registrations.isEmpty()}">
             <table>
                 <thead>
-                <tr><th scope="col">姓名</th><th scope="col">手机号</th><th scope="col">学院</th></tr>
+                <tr>
+                    <th scope="col">姓名</th><th scope="col">手机号</th><th scope="col">学院</th>
+                    <th scope="col">签到状态</th><th scope="col">首次签到时间（北京时间）</th>
+                </tr>
                 </thead>
                 <tbody>
-                <tr th:each="registration : ${registrations}">
+                <tr th:each="registration : ${registrations}" th:with="checkedInAt=${registration.checkedInAt()}">
                     <td th:text="${registration.name()}"></td>
                     <td th:text="${registration.mobile()}"></td>
                     <td th:text="${registration.collegeName()}"></td>
+                    <td><span class="status" th:classappend="${checkedInAt != null} ? 'status-open'"
+                              th:text="${checkedInAt == null ? '未签到' : '已签到'}"></span></td>
+                    <td class="nowrap muted"
+                        th:text="${checkedInAt == null ? '—' : #temporals.format(checkedInAt, 'yyyy年MM月dd日 HH:mm:ss')}"></td>
                 </tr>
                 </tbody>
             </table>

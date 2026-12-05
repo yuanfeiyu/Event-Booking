@@ -1,0 +1,67 @@
+package com.campus.activities;
+
+import java.time.Clock;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.server.ResponseStatusException;
+
+@Controller
+class AttendanceController {
+
+    private final ActivityRepository activities;
+    private final AttendanceService attendance;
+    private final Clock clock;
+
+    AttendanceController(ActivityRepository activities, AttendanceService attendance, Clock clock) {
+        this.activities = activities;
+        this.attendance = attendance;
+        this.clock = clock;
+    }
+
+    @GetMapping("/attendance/{publicId}")
+    String attendance(@PathVariable String publicId, Model model) {
+        model.addAttribute("attendance", new AttendanceForm(null));
+        return attendancePage(publicId, model);
+    }
+
+    @PostMapping("/attendance/{publicId}")
+    String submit(
+            @PathVariable String publicId,
+            @Valid @ModelAttribute("attendance") AttendanceForm form,
+            BindingResult errors,
+            Model model) {
+        if (!errors.hasErrors()) {
+            switch (attendance.checkIn(publicId, form.mobile())) {
+                case CHECKED_IN -> model.addAttribute("attendanceNotice", "签到成功。");
+                case ALREADY_CHECKED_IN -> model.addAttribute("attendanceNotice", "该手机号已签到。");
+                case NOT_STARTED -> model.addAttribute("attendanceProblem", "签到未开始。");
+                case ENDED -> model.addAttribute("attendanceProblem", "签到已结束。");
+                case NOT_REGISTERED -> errors.rejectValue("mobile", "notRegistered", "该手机号未在本场活动报名");
+                case UNAVAILABLE -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            }
+        }
+        return attendancePage(publicId, model);
+    }
+
+    private String attendancePage(String publicId, Model model) {
+        Activity activity = activities.findPublished(publicId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var now = CampusActivitiesApplication.campusTime(clock);
+        var status = AttendanceWindow.at(activity.startsAt(), activity.endsAt(), now);
+
+        model.addAttribute("activity", activity);
+        model.addAttribute("status", status);
+        model.addAttribute("attendanceOpensAt", AttendanceWindow.opensAt(activity.startsAt()));
+        model.addAttribute("showForm", status == AttendanceWindow.OPEN && !model.containsAttribute("attendanceNotice"));
+        return "public/attendance";
+    }
+}
