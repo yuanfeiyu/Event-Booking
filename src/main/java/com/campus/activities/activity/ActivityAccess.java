@@ -12,10 +12,10 @@ public interface ActivityAccess {
     Optional<String> findPublishedPublicId(long id);
 
     // Call within the transaction that checks and writes the registration or attendance.
-    Optional<LockedActivity> lockPublishedWindow(String publicId);
+    Optional<LockedActivity> lockPublishedActivity(String publicId);
 
     long registrationCount(long activityId);
 
-    record LockedActivity(long activityId, LocalDateTime startsAt, LocalDateTime endsAt, LocalDateTime deadline,
+    record LockedActivity(long activityId, LocalDateTime startsAt, LocalDateTime endsAt, LocalDateTime registrationDeadline,
             int capacity) {}
 }

@@ -12,7 +12,7 @@ record ActivitySchedule(LocalDateTime startsAt, LocalDateTime endsAt, LocalDateT
     private static final LocalDateTime LAST_SUPPORTED_TIME = LocalDateTime.of(9999, 12, 31, 23, 59, 59, 499_999_000);
 
     static ActivitySchedule of(LockedActivity activity) {
-        return new ActivitySchedule(activity.startsAt(), activity.endsAt(), activity.deadline());
+        return new ActivitySchedule(activity.startsAt(), activity.endsAt(), activity.registrationDeadline());
     }
 
     List<Violation> violations() {

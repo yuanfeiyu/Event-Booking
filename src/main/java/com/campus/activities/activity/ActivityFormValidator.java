@@ -8,7 +8,14 @@ final class ActivityFormValidator {
 
     private ActivityFormValidator() {}
 
-    static void validateSchedule(ActivitySchedule schedule, BindingResult errors) {
+    static ActivityMaterials validateAndReadMaterials(
+            ActivityForm form, List<ActivityRepository.ActivityType> types, BindingResult errors) {
+        validateSchedule(form.schedule(), errors);
+        validateType(form.typeId(), types, errors);
+        return ActivityMaterialForm.read(form, errors);
+    }
+
+    private static void validateSchedule(ActivitySchedule schedule, BindingResult errors) {
         for (var violation : schedule.violations()) {
             String field = switch (violation.part()) {
                 case START -> "startsAt";

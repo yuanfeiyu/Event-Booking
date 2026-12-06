@@ -25,7 +25,7 @@ class RegistrationService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     Outcome register(String publicId, RegistrationSubmission submission) {
         // Keep the activity locked through the capacity check and insert, even for its first registration.
-        var window = activities.lockPublishedWindow(publicId);
+        var window = activities.lockPublishedActivity(publicId);
         if (window.isEmpty()) {
             return Outcome.UNAVAILABLE;
         }
@@ -37,7 +37,7 @@ class RegistrationService {
         if (registrations.findId(activity.activityId(), submission.mobile()).isPresent()) {
             return Outcome.ALREADY_REGISTERED;
         }
-        if (!now.isBefore(activity.deadline())) {
+        if (!now.isBefore(activity.registrationDeadline())) {
             return Outcome.CLOSED;
         }
         if (activities.registrationCount(activity.activityId()) >= activity.capacity()) {

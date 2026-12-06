@@ -33,7 +33,7 @@ public abstract class ActivityWebTestSupport {
     private Clock clock;
 
     @BeforeEach
-    void setTime() {
+    protected void setTime() {
         at("2026-12-10T03:00:00Z");
     }
 

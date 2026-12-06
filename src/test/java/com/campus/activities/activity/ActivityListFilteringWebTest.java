@@ -6,12 +6,11 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import com.campus.activities.testing.MySqlWebTest;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -25,16 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-    "spring.datasource.url=${ACTIVITY_TEST_DB_URL}",
-    "spring.datasource.username=${ACTIVITY_TEST_DB_USER}",
-    "spring.datasource.password=${ACTIVITY_TEST_DB_PASSWORD}",
-    "app.admin.username=admin",
-    "app.admin.password=LocalTest01!-Admin",
-    "app.public-base-url=http://campus.test:8080"
-})
-@AutoConfigureMockMvc
-@EnabledIfEnvironmentVariable(named = "ACTIVITY_TEST_DB_URL", matches = ".+")
+@MySqlWebTest
 class ActivityListFilteringWebTest {
 
     private static final String LIST = "/admin/activities";

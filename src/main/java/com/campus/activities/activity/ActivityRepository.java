@@ -113,7 +113,7 @@ class ActivityRepository implements ActivityAccess {
     }
 
     @Override
-    public Optional<LockedActivity> lockPublishedWindow(String publicId) {
+    public Optional<LockedActivity> lockPublishedActivity(String publicId) {
         return database.sql(SELECT_LOCKED_ACTIVITY + PUBLIC_ACTIVITY + " FOR UPDATE")
                 .param("publicId", publicId)
                 .query(LOCKED_ACTIVITY_ROW)

@@ -42,9 +42,7 @@ class ActivityFormController {
             Model model,
             RedirectAttributes redirect) {
         var types = activities.types();
-        ActivityFormValidator.validateSchedule(form.schedule(), errors);
-        ActivityFormValidator.validateType(form.typeId(), types, errors);
-        var materials = ActivityMaterialForm.read(form, errors);
+        var materials = ActivityFormValidator.validateAndReadMaterials(form, types, errors);
         if (errors.hasErrors()) {
             model.addAttribute("types", types);
             return FORM_VIEW;
@@ -70,9 +68,7 @@ class ActivityFormController {
             Model model,
             RedirectAttributes redirect) {
         var types = activities.types();
-        ActivityFormValidator.validateSchedule(form.schedule(), errors);
-        ActivityFormValidator.validateType(form.typeId(), types, errors);
-        var materials = ActivityMaterialForm.read(form, errors);
+        var materials = ActivityFormValidator.validateAndReadMaterials(form, types, errors);
         if (!errors.hasErrors()) {
             var result = management.update(id, form.details(), materials);
             switch (result.status()) {

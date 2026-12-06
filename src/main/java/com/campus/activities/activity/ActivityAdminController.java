@@ -1,10 +1,6 @@
 package com.campus.activities.activity;
 
-import java.time.Clock;
-import java.time.LocalDateTime;
 import java.util.List;
-
-import com.campus.activities.CampusTime;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -25,14 +21,14 @@ class ActivityAdminController {
     private final ActivityRepository activities;
     private final ActivityManagementService management;
     private final ActivityRosterQuery roster;
-    private final Clock clock;
+    private final ActivityListQuery activityList;
 
     ActivityAdminController(ActivityRepository activities, ActivityManagementService management,
-            ActivityRosterQuery roster, Clock clock) {
+            ActivityRosterQuery roster, ActivityListQuery activityList) {
         this.activities = activities;
         this.management = management;
         this.roster = roster;
-        this.clock = clock;
+        this.activityList = activityList;
     }
 
     @GetMapping("/admin/activities")
@@ -43,16 +39,7 @@ class ActivityAdminController {
             errors.rejectValue("toDate", "reversedDates", "结束日期不能早于开始日期");
         }
 
-        List<ListItem> items = List.of();
-        if (!errors.hasErrors()) {
-            LocalDateTime now = CampusTime.now(clock);
-            items = activities.list().stream()
-                    .map(activity -> new ListItem(activity, activity.statusAt(now), activity.canPublishAt(now)))
-                    .filter(item -> filter.matches(item.activity(), item.status()))
-                    .toList();
-        }
-
-        model.addAttribute("items", items);
+        model.addAttribute("items", errors.hasErrors() ? List.of() : activityList.find(filter));
         model.addAttribute("types", types);
         model.addAttribute("statuses", Activity.Status.values());
         model.addAttribute("filterInvalid", errors.hasErrors());
@@ -93,6 +80,4 @@ class ActivityAdminController {
         }
         return REDIRECT_TO_LIST;
     }
-
-    record ListItem(Activity activity, Activity.Status status, boolean canPublish) {}
 }

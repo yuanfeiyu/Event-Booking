@@ -29,7 +29,7 @@ class AttendanceService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     Outcome checkIn(String publicId, String mobile) {
-        var published = activities.lockPublishedWindow(publicId);
+        var published = activities.lockPublishedActivity(publicId);
         if (published.isEmpty()) {
             return Outcome.UNAVAILABLE;
         }
