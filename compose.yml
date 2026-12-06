@@ -1,0 +1,48 @@
+services:
+  app:
+    image: campus-activities:local
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker-demo
+      ACTIVITY_PORT: "8080"
+      ACTIVITY_DB_URL: jdbc:mysql://mysql:3306/campus_activities?allowPublicKeyRetrieval=true
+      ACTIVITY_DB_USER: campus_activity
+      ACTIVITY_DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      ACTIVITY_ADMIN_USERNAME: ${ACTIVITY_ADMIN_USERNAME:-admin}
+      ACTIVITY_ADMIN_PASSWORD: ${ACTIVITY_ADMIN_PASSWORD:-admin}
+      ACTIVITY_PUBLIC_BASE_URL: ${ACTIVITY_PUBLIC_BASE_URL:-}
+    ports:
+      - "${ACTIVITY_HOST_PORT:-18080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/login"]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      retries: 12
+
+  mysql:
+    image: mysql:8.0
+    command: ["--character-set-server=utf8mb4"]
+    environment:
+      MYSQL_DATABASE: campus_activities
+      MYSQL_USER: campus_activity
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP --host=127.0.0.1
+          --user="$${MYSQL_USER}" --database="$${MYSQL_DATABASE}" --execute="SELECT 1"
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 24
+
+volumes:
+  mysql-data:

@@ -2,6 +2,33 @@
 
 管理员可以创建活动、保存草稿并发布海报。参与人可通过手机上的分享链接或报名二维码查看活动并提交报名。管理员可点开活动名称核对报名和签到名单，活动列表显示已报名人数和人数上限。活动按北京时间显示，活动与管理员账号保存在 MySQL。
 
+## 用 Docker Compose 启动
+
+在安装了 Docker 和 Docker Compose 的电脑上，进入项目根目录。首次使用时复制配置示例，并在 `.env` 里填写 `MYSQL_ROOT_PASSWORD` 和 `MYSQL_PASSWORD`。包含美元符号的密码请在 `.env` 中用单引号包裹。默认管理员账号和密码均为 `admin`，适用于本机及同一局域网内的演示。
+
+```powershell
+Copy-Item .env.example .env
+```
+
+填写后执行构建和启动。
+
+```powershell
+docker compose up --build --wait
+docker compose ps
+```
+
+打开 [Docker 版管理员登录页](http://localhost:18080/login)。项目把应用构建为 `campus-activities:local`，Compose 启动独立的 MySQL 8.0 并等待数据库和应用就绪。首次启动时 Flyway 自动创建业务表，应用创建管理员。MySQL 使用内部网络及命名卷 `mysql-data` 保存账号、活动、报名、签到和附件。
+
+修改 `.env` 中的 `ACTIVITY_HOST_PORT` 可以更换宿主机 Web 端口。手机扫码时，在同一 Wi-Fi 下将 `ACTIVITY_PUBLIC_BASE_URL` 设为电脑可达的局域网地址及实际映射端口，例如 `http://192.168.1.20:18080`。修改后重新执行 `docker compose up --wait` 应用配置。
+
+```powershell
+docker compose logs app mysql
+docker compose down
+docker compose up --wait
+```
+
+`down` 后重新启动会复用数据卷。管理员自定义初始密码需满足原有长度规则，首次启动成功后管理员凭据从数据库读取。复用同一数据卷时，保留首次初始化使用的 MySQL 账号密码。
+
 ## 本地启动
 
 需要 JDK 21 或更高版本、已启动的 Windows `MySQL80` 服务，以及 Maven Wrapper 首次下载发行版和依赖所需的网络访问。开发库 `campus_activities` 和集成测试库 `campus_activities_test` 都使用 `127.0.0.1:3306`，各自使用独立账号。直接连接已有的 `MySQL80` 服务即可。
