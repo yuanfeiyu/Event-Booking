@@ -18,7 +18,8 @@ class SecurityConfiguration {
     SecurityFilterChain webSecurity(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.GET, "/", "/assets/**", "/activities/**", "/registration/**", "/attendance/*")
+                        .requestMatchers(HttpMethod.GET, "/", "/readyz", "/assets/**", "/activities/**",
+                                "/registration/**", "/attendance/*")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/registration/*", "/attendance/*").permitAll()
                         .requestMatchers("/error").permitAll()

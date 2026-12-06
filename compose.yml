@@ -11,13 +11,13 @@ services:
       ACTIVITY_DB_URL: jdbc:mysql://mysql:3306/campus_activities?allowPublicKeyRetrieval=true
       ACTIVITY_DB_USER: campus_activity
       ACTIVITY_DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
-      ACTIVITY_ADMIN_USERNAME: ${ACTIVITY_ADMIN_USERNAME:-admin}
-      ACTIVITY_ADMIN_PASSWORD: ${ACTIVITY_ADMIN_PASSWORD:-admin}
+      ACTIVITY_ADMIN_USERNAME: ${ACTIVITY_ADMIN_USERNAME-admin}
+      ACTIVITY_ADMIN_PASSWORD: ${ACTIVITY_ADMIN_PASSWORD-admin}
       ACTIVITY_PUBLIC_BASE_URL: ${ACTIVITY_PUBLIC_BASE_URL:-}
     ports:
       - "${ACTIVITY_HOST_PORT:-18080}:8080"
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/login"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
       interval: 5s
       timeout: 3s
       start_period: 20s
