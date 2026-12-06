@@ -19,7 +19,7 @@ docker compose ps
 
 打开 [Docker 版管理员登录页](http://localhost:18080/login)。项目把应用构建为 `campus-activities:local`，Compose 启动独立的 MySQL 8.0 并等待数据库和应用就绪。首次启动时 Flyway 自动创建业务表，应用创建管理员。MySQL 使用内部网络及命名卷 `mysql-data` 保存账号、活动、报名、签到和附件。
 
-修改 `.env` 中的 `ACTIVITY_HOST_PORT` 可以更换宿主机 Web 端口。手机扫码时，在同一 Wi-Fi 下将 `ACTIVITY_PUBLIC_BASE_URL` 设为电脑可达的局域网地址及实际映射端口，例如 `http://192.168.1.20:18080`。修改后重新执行 `docker compose up --wait` 应用配置。
+修改 `.env` 中的 `ACTIVITY_HOST_PORT` 可以更换宿主机 Web 端口。手机扫码时，在同一 Wi-Fi 下将 `ACTIVITY_PUBLIC_BASE_URL` 设为电脑可达的局域网地址及实际映射端口，例如 `http://192.168.1.20:18080`。修改后重新执行 `docker compose up --wait` 应用配置。电脑切换 Wi-Fi 或重新连接后，请确认局域网 IP，更新公开地址并重新打开海报和签到二维码。
 
 ```powershell
 docker compose logs app mysql
