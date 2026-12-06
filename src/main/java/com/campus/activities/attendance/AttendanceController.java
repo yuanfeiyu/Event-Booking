@@ -1,8 +1,9 @@
-package com.campus.activities;
+package com.campus.activities.attendance;
 
 import java.time.Clock;
 import java.util.Optional;
 
+import com.campus.activities.CampusTime;
 import com.campus.activities.activity.Activity;
 import com.campus.activities.activity.ActivityAccess;
 

@@ -1,7 +1,8 @@
-package com.campus.activities;
+package com.campus.activities.registration;
 
 import java.time.Clock;
 
+import com.campus.activities.CampusTime;
 import com.campus.activities.activity.ActivityAccess;
 
 import org.springframework.stereotype.Service;
@@ -22,7 +23,7 @@ class RegistrationService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    Outcome register(String publicId, RegistrationForm form) {
+    Outcome register(String publicId, RegistrationSubmission submission) {
         // Keep the activity locked through the capacity check and insert, even for its first registration.
         var window = activities.lockPublishedWindow(publicId);
         if (window.isEmpty()) {
@@ -30,20 +31,20 @@ class RegistrationService {
         }
         var activity = window.get();
         var now = CampusTime.now(clock);
-        if (!registrations.hasCollege(form.collegeId())) {
+        if (!registrations.hasCollege(submission.collegeId())) {
             return Outcome.UNKNOWN_COLLEGE;
         }
-        if (registrations.findId(activity.activityId(), form.mobile()).isPresent()) {
+        if (registrations.findId(activity.activityId(), submission.mobile()).isPresent()) {
             return Outcome.ALREADY_REGISTERED;
         }
         if (!now.isBefore(activity.deadline())) {
             return Outcome.CLOSED;
         }
-        if (registrations.count(activity.activityId()) >= activity.capacity()) {
+        if (activities.registrationCount(activity.activityId()) >= activity.capacity()) {
             return Outcome.FULL;
         }
 
-        registrations.save(activity.activityId(), form, now);
+        registrations.save(activity.activityId(), submission, now);
         return Outcome.REGISTERED;
     }
 

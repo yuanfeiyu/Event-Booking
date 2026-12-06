@@ -1,4 +1,4 @@
-package com.campus.activities;
+package com.campus.activities.attendance;
 
 import java.time.LocalDateTime;
 

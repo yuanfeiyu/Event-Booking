@@ -1,4 +1,6 @@
-package com.campus.activities;
+package com.campus.activities.registration;
+
+import com.campus.activities.MainlandMobile;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -18,5 +20,9 @@ record RegistrationForm(
     RegistrationForm {
         name = name == null ? null : name.strip();
         mobile = MainlandMobile.normalize(mobile);
+    }
+
+    RegistrationSubmission submission() {
+        return new RegistrationSubmission(name, mobile, collegeId);
     }
 }

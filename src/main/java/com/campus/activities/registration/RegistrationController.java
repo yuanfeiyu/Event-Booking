@@ -1,8 +1,9 @@
-package com.campus.activities;
+package com.campus.activities.registration;
 
 import java.time.Clock;
 import java.util.Optional;
 
+import com.campus.activities.CampusTime;
 import com.campus.activities.activity.Activity;
 import com.campus.activities.activity.ActivityAccess;
 
@@ -47,7 +48,7 @@ class RegistrationController {
             BindingResult errors,
             Model model) {
         if (!errors.hasErrors()) {
-            switch (service.register(publicId, form)) {
+            switch (service.register(publicId, form.submission())) {
                 case REGISTERED -> {
                     model.addAttribute("registrationNotice", "报名成功。");
                     return registrationPage(activities.findPublishedForReceipt(publicId), model);

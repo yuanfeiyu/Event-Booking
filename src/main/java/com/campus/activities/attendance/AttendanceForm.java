@@ -1,4 +1,6 @@
-package com.campus.activities;
+package com.campus.activities.attendance;
+
+import com.campus.activities.MainlandMobile;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

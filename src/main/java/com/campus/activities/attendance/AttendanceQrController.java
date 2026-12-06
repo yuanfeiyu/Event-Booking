@@ -1,7 +1,8 @@
-package com.campus.activities;
+package com.campus.activities.attendance;
 
 import java.io.IOException;
 
+import com.campus.activities.ActivityQrCodes;
 import com.campus.activities.activity.ActivityAccess;
 import com.google.zxing.WriterException;
 

@@ -1,8 +1,10 @@
-package com.campus.activities;
+package com.campus.activities.attendance;
 
 import java.time.Clock;
 
+import com.campus.activities.CampusTime;
 import com.campus.activities.activity.ActivityAccess;
+import com.campus.activities.registration.RegistrationLookup;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -12,12 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 class AttendanceService {
 
     private final ActivityAccess activities;
-    private final RegistrationRepository registrations;
+    private final RegistrationLookup registrations;
     private final AttendanceRepository attendances;
     private final Clock clock;
 
     AttendanceService(
-            ActivityAccess activities, RegistrationRepository registrations, AttendanceRepository attendances,
+            ActivityAccess activities, RegistrationLookup registrations, AttendanceRepository attendances,
             Clock clock) {
         this.activities = activities;
         this.registrations = registrations;
