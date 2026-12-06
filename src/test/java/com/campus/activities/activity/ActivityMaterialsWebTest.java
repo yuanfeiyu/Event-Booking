@@ -1,4 +1,4 @@
-package com.campus.activities;
+package com.campus.activities.activity;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;

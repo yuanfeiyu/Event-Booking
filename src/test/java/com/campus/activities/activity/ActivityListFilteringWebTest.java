@@ -1,4 +1,4 @@
-package com.campus.activities;
+package com.campus.activities.activity;
 
 import java.time.Clock;
 import java.time.Instant;
