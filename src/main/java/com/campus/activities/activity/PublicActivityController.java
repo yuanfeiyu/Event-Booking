@@ -1,9 +1,11 @@
-package com.campus.activities;
+package com.campus.activities.activity;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 
+import com.campus.activities.ActivityQrCodes;
+import com.campus.activities.CampusTime;
 import com.google.zxing.WriterException;
 
 import org.springframework.http.CacheControl;
@@ -35,7 +37,7 @@ class PublicActivityController {
     String poster(@PathVariable String publicId, Model model) {
         Activity activity = findPublished(publicId);
         model.addAttribute("activity", activity);
-        model.addAttribute("status", activity.statusAt(CampusActivitiesApplication.campusTime(clock)));
+        model.addAttribute("status", activity.statusAt(CampusTime.now(clock)));
         return "public/poster";
     }
 

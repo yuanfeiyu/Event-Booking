@@ -2,6 +2,8 @@ package com.campus.activities;
 
 import java.time.Clock;
 
+import com.campus.activities.activity.ActivityAccess;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,13 +11,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class AttendanceService {
 
-    private final ActivityRepository activities;
+    private final ActivityAccess activities;
     private final RegistrationRepository registrations;
     private final AttendanceRepository attendances;
     private final Clock clock;
 
     AttendanceService(
-            ActivityRepository activities, RegistrationRepository registrations, AttendanceRepository attendances,
+            ActivityAccess activities, RegistrationRepository registrations, AttendanceRepository attendances,
             Clock clock) {
         this.activities = activities;
         this.registrations = registrations;
@@ -31,7 +33,7 @@ class AttendanceService {
         }
 
         var activity = published.get();
-        var now = CampusActivitiesApplication.campusTime(clock);
+        var now = CampusTime.now(clock);
         var window = AttendanceWindow.at(activity.startsAt(), activity.endsAt(), now);
         if (window == AttendanceWindow.NOT_STARTED) {
             return Outcome.NOT_STARTED;

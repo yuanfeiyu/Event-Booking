@@ -1,4 +1,4 @@
-package com.campus.activities;
+package com.campus.activities.activity;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;

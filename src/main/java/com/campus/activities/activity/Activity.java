@@ -1,8 +1,8 @@
-package com.campus.activities;
+package com.campus.activities.activity;
 
 import java.time.LocalDateTime;
 
-record Activity(
+public record Activity(
         long id,
         String publicId,
         long typeId,
@@ -20,7 +20,7 @@ record Activity(
         String liveUrl,
         String attachmentName) {
 
-    Status statusAt(LocalDateTime time) {
+    public Status statusAt(LocalDateTime time) {
         if (publishedAt == null) {
             return Status.DRAFT;
         }
@@ -34,7 +34,7 @@ record Activity(
         return publishedAt == null && time.isBefore(registrationDeadline);
     }
 
-    enum Status {
+    public enum Status {
         DRAFT("未发布"),
         OPEN("报名中"),
         CLOSED("已截止"),

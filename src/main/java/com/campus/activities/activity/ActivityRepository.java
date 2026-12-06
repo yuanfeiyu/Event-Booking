@@ -1,4 +1,4 @@
-package com.campus.activities;
+package com.campus.activities.activity;
 
 import java.sql.Types;
 import java.time.LocalDateTime;
@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.campus.activities.activity.ActivityAccess.LockedActivity;
+
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class ActivityRepository {
+class ActivityRepository implements ActivityAccess {
 
     private static final String SELECT_ACTIVITY = """
             SELECT a.id, a.public_id, a.type_id, t.name AS type_name, a.title, a.description, a.venue,
@@ -75,7 +77,8 @@ class ActivityRepository {
                 .optional();
     }
 
-    Optional<Activity> findPublished(String publicId) {
+    @Override
+    public Optional<Activity> findPublished(String publicId) {
         return database.sql(SELECT_ACTIVITY + PUBLIC_ACTIVITY)
                 .param("publicId", publicId)
                 .query(ACTIVITY_ROW)
@@ -92,14 +95,16 @@ class ActivityRepository {
     }
 
     // Only an already accepted submission may render its receipt after a concurrent deletion.
-    Optional<Activity> findPublishedForReceipt(String publicId) {
+    @Override
+    public Optional<Activity> findPublishedForReceipt(String publicId) {
         return database.sql(SELECT_ACTIVITY + PUBLISHED_BY_PUBLIC_ID)
                 .param("publicId", publicId)
                 .query(ACTIVITY_ROW)
                 .optional();
     }
 
-    Optional<String> findPublishedPublicId(long id) {
+    @Override
+    public Optional<String> findPublishedPublicId(long id) {
         return database.sql("SELECT a.public_id FROM activities a WHERE a.id = :id AND " + PUBLISHED
                 + " AND " + NOT_DELETED)
                 .param("id", id)
@@ -107,7 +112,8 @@ class ActivityRepository {
                 .optional();
     }
 
-    Optional<LockedActivity> lockPublishedWindow(String publicId) {
+    @Override
+    public Optional<LockedActivity> lockPublishedWindow(String publicId) {
         return database.sql(SELECT_LOCKED_ACTIVITY + PUBLIC_ACTIVITY + " FOR UPDATE")
                 .param("publicId", publicId)
                 .query(LOCKED_ACTIVITY_ROW)
@@ -119,6 +125,18 @@ class ActivityRepository {
                 .param("id", id)
                 .query(LOCKED_ACTIVITY_ROW)
                 .optional();
+    }
+
+    Optional<Activity> findActive(long id) {
+        return find(id).filter(activity -> !activity.deleted());
+    }
+
+    @Override
+    public long registrationCount(long activityId) {
+        return database.sql("SELECT COUNT(*) FROM activity_registrations WHERE activity_id = :activityId")
+                .param("activityId", activityId)
+                .query(Long.class)
+                .single();
     }
 
     boolean hasAttendance(long id) {
@@ -141,7 +159,7 @@ class ActivityRepository {
                 .list();
     }
 
-    void create(ActivityForm form, ActivityMaterials materials) {
+    void create(ActivityDetails details, ActivityMaterials materials) {
         var insert = database.sql("""
                 INSERT INTO activities (
                     public_id, type_id, title, description, venue, starts_at, ends_at, registration_deadline, capacity,
@@ -152,10 +170,10 @@ class ActivityRepository {
                 )
                 """)
                 .param("publicId", UUID.randomUUID().toString());
-        bindMaterials(bindActivityForm(insert, form), materials).update();
+        bindMaterials(bindDetails(insert, details), materials).update();
     }
 
-    void update(long id, ActivityForm form, ActivityMaterials materials) {
+    void update(long id, ActivityDetails details, ActivityMaterials materials) {
         var statement = database.sql("""
                 UPDATE activities
                 SET type_id = :typeId, title = :title, description = :description, venue = :venue,
@@ -168,7 +186,7 @@ class ActivityRepository {
                 .param("id", id)
                 .param("changeLiveUrl", materials.submittedLiveUrl() != null)
                 .param("changeAttachment", materials.changesAttachment());
-        bindMaterials(bindActivityForm(statement, form), materials).update();
+        bindMaterials(bindDetails(statement, details), materials).update();
     }
 
     private JdbcClient.StatementSpec bindMaterials(JdbcClient.StatementSpec statement, ActivityMaterials materials) {
@@ -178,15 +196,15 @@ class ActivityRepository {
                 .param("attachmentContent", replacement == null ? null : replacement.content(), Types.BLOB);
     }
 
-    private JdbcClient.StatementSpec bindActivityForm(JdbcClient.StatementSpec statement, ActivityForm form) {
-        return statement.param("typeId", form.typeId())
-                .param("title", form.title().strip())
-                .param("description", form.description().strip())
-                .param("venue", form.venue().strip())
-                .param("startsAt", form.startsAt())
-                .param("endsAt", form.endsAt())
-                .param("deadline", form.registrationDeadline())
-                .param("capacity", form.capacity());
+    private JdbcClient.StatementSpec bindDetails(JdbcClient.StatementSpec statement, ActivityDetails details) {
+        return statement.param("typeId", details.typeId())
+                .param("title", details.title())
+                .param("description", details.description())
+                .param("venue", details.venue())
+                .param("startsAt", details.schedule().startsAt())
+                .param("endsAt", details.schedule().endsAt())
+                .param("deadline", details.schedule().registrationDeadline())
+                .param("capacity", details.capacity());
     }
 
     boolean publish(long id, LocalDateTime time) {
@@ -205,14 +223,6 @@ class ActivityRepository {
         return database.sql("UPDATE activities SET deleted = TRUE WHERE id = :id AND deleted = FALSE")
                 .param("id", id)
                 .update() == 1;
-    }
-
-    record LockedActivity(long activityId, LocalDateTime startsAt, LocalDateTime endsAt, LocalDateTime deadline, int capacity) {
-
-        boolean scheduleMatches(ActivityForm form) {
-            return startsAt.equals(form.startsAt()) && endsAt.equals(form.endsAt())
-                    && deadline.equals(form.registrationDeadline());
-        }
     }
 
     record ActivityType(long id, String name) {}

@@ -1,4 +1,4 @@
-package com.campus.activities;
+package com.campus.activities.activity;
 
 import java.time.LocalDateTime;
 import java.util.stream.Stream;
@@ -39,6 +39,25 @@ record ActivityForm(
         String liveUrl,
         MultipartFile attachment,
         Boolean removeAttachment) {
+
+    static ActivityForm empty() {
+        return new ActivityForm(null, null, null, null, null, null, null, null, null, null, null);
+    }
+
+    static ActivityForm from(Activity activity) {
+        return new ActivityForm(
+                activity.title(), activity.typeId(), activity.description(), activity.venue(),
+                activity.startsAt(), activity.endsAt(), activity.registrationDeadline(), activity.capacity(),
+                activity.liveUrl(), null, null);
+    }
+
+    ActivitySchedule schedule() {
+        return new ActivitySchedule(startsAt, endsAt, registrationDeadline);
+    }
+
+    ActivityDetails details() {
+        return new ActivityDetails(title.strip(), typeId, description.strip(), venue.strip(), schedule(), capacity);
+    }
 
     boolean needsTextTimeInput() {
         return Stream.of(startsAt, endsAt, registrationDeadline)

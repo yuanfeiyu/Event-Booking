@@ -2,6 +2,8 @@ package com.campus.activities;
 
 import java.time.Clock;
 
+import com.campus.activities.activity.ActivityAccess;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,11 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class RegistrationService {
 
-    private final ActivityRepository activities;
+    private final ActivityAccess activities;
     private final RegistrationRepository registrations;
     private final Clock clock;
 
-    RegistrationService(ActivityRepository activities, RegistrationRepository registrations, Clock clock) {
+    RegistrationService(ActivityAccess activities, RegistrationRepository registrations, Clock clock) {
         this.activities = activities;
         this.registrations = registrations;
         this.clock = clock;
@@ -27,7 +29,7 @@ class RegistrationService {
             return Outcome.UNAVAILABLE;
         }
         var activity = window.get();
-        var now = CampusActivitiesApplication.campusTime(clock);
+        var now = CampusTime.now(clock);
         if (!registrations.hasCollege(form.collegeId())) {
             return Outcome.UNKNOWN_COLLEGE;
         }

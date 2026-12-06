@@ -3,6 +3,9 @@ package com.campus.activities;
 import java.time.Clock;
 import java.util.Optional;
 
+import com.campus.activities.activity.Activity;
+import com.campus.activities.activity.ActivityAccess;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -18,13 +21,13 @@ import org.springframework.web.server.ResponseStatusException;
 @Controller
 class RegistrationController {
 
-    private final ActivityRepository activities;
+    private final ActivityAccess activities;
     private final RegistrationRepository registrations;
     private final RegistrationService service;
     private final Clock clock;
 
     RegistrationController(
-            ActivityRepository activities, RegistrationRepository registrations, RegistrationService service, Clock clock) {
+            ActivityAccess activities, RegistrationRepository registrations, RegistrationService service, Clock clock) {
         this.activities = activities;
         this.registrations = registrations;
         this.service = service;
@@ -61,7 +64,7 @@ class RegistrationController {
 
     private String registrationPage(Optional<Activity> published, Model model) {
         Activity activity = published.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        Activity.Status status = activity.statusAt(CampusActivitiesApplication.campusTime(clock));
+        Activity.Status status = activity.statusAt(CampusTime.now(clock));
         boolean full = activity.registrationCount() >= activity.capacity();
         boolean showForm = status == Activity.Status.OPEN && !full && !model.containsAttribute("registrationNotice");
 

@@ -22,7 +22,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
-class ActivityQrCodes {
+public class ActivityQrCodes {
 
     private final URI publicOrigin;
 
@@ -37,7 +37,7 @@ class ActivityQrCodes {
         }
     }
 
-    ResponseEntity<byte[]> image(String route, String publicId) throws IOException, WriterException {
+    public ResponseEntity<byte[]> image(String route, String publicId) throws IOException, WriterException {
         var destination = publicOrigin == null
                 ? ServletUriComponentsBuilder.fromCurrentContextPath()
                 : UriComponentsBuilder.fromUri(publicOrigin);

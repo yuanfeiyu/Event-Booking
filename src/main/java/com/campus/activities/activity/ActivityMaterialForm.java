@@ -1,13 +1,17 @@
-package com.campus.activities;
+package com.campus.activities.activity;
 
 import java.io.IOException;
 import java.net.IDN;
 import java.net.URI;
 
+import com.campus.activities.activity.ActivityMaterials.Attachment;
+
 import org.springframework.validation.BindingResult;
 import org.springframework.web.multipart.MultipartFile;
 
-record ActivityMaterials(String submittedLiveUrl, Attachment replacement, boolean removeAttachment) {
+final class ActivityMaterialForm {
+
+    private ActivityMaterialForm() {}
 
     private static final long MAX_ATTACHMENT_BYTES = 5L * 1024 * 1024;
 
@@ -19,14 +23,6 @@ record ActivityMaterials(String submittedLiveUrl, Attachment replacement, boolea
         boolean remove = Boolean.TRUE.equals(form.removeAttachment());
         Attachment replacement = readAttachment(form.attachment(), remove, errors);
         return new ActivityMaterials(liveUrl, replacement, remove);
-    }
-
-    boolean changesAttachment() {
-        return replacement != null || removeAttachment;
-    }
-
-    String liveUrlToStore() {
-        return submittedLiveUrl == null || submittedLiveUrl.isEmpty() ? null : submittedLiveUrl;
     }
 
     private static boolean isWebLink(String value) {
@@ -85,6 +81,4 @@ record ActivityMaterials(String submittedLiveUrl, Attachment replacement, boolea
             return null;
         }
     }
-
-    record Attachment(String name, byte[] content) {}
 }

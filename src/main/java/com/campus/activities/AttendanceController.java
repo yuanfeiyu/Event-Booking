@@ -3,6 +3,9 @@ package com.campus.activities;
 import java.time.Clock;
 import java.util.Optional;
 
+import com.campus.activities.activity.Activity;
+import com.campus.activities.activity.ActivityAccess;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -18,11 +21,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Controller
 class AttendanceController {
 
-    private final ActivityRepository activities;
+    private final ActivityAccess activities;
     private final AttendanceService attendance;
     private final Clock clock;
 
-    AttendanceController(ActivityRepository activities, AttendanceService attendance, Clock clock) {
+    AttendanceController(ActivityAccess activities, AttendanceService attendance, Clock clock) {
         this.activities = activities;
         this.attendance = attendance;
         this.clock = clock;
@@ -58,7 +61,7 @@ class AttendanceController {
 
     private String attendancePage(Optional<Activity> published, Model model) {
         Activity activity = published.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        var now = CampusActivitiesApplication.campusTime(clock);
+        var now = CampusTime.now(clock);
         var status = AttendanceWindow.at(activity.startsAt(), activity.endsAt(), now);
 
         model.addAttribute("activity", activity);

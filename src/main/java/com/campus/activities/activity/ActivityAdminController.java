@@ -1,0 +1,98 @@
+package com.campus.activities.activity;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.campus.activities.CampusTime;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+class ActivityAdminController {
+
+    private static final String REDIRECT_TO_LIST = "redirect:/admin/activities";
+
+    private final ActivityRepository activities;
+    private final ActivityManagementService management;
+    private final ActivityRosterQuery roster;
+    private final Clock clock;
+
+    ActivityAdminController(ActivityRepository activities, ActivityManagementService management,
+            ActivityRosterQuery roster, Clock clock) {
+        this.activities = activities;
+        this.management = management;
+        this.roster = roster;
+        this.clock = clock;
+    }
+
+    @GetMapping("/admin/activities")
+    String list(@ModelAttribute("filter") ActivityListFilter filter, BindingResult errors, Model model) {
+        var types = activities.types();
+        ActivityFormValidator.validateType(filter.typeId(), types, errors);
+        if (filter.hasReversedDates()) {
+            errors.rejectValue("toDate", "reversedDates", "结束日期不能早于开始日期");
+        }
+
+        List<ListItem> items = List.of();
+        if (!errors.hasErrors()) {
+            LocalDateTime now = CampusTime.now(clock);
+            items = activities.list().stream()
+                    .map(activity -> new ListItem(activity, activity.statusAt(now), activity.canPublishAt(now)))
+                    .filter(item -> filter.matches(item.activity(), item.status()))
+                    .toList();
+        }
+
+        model.addAttribute("items", items);
+        model.addAttribute("types", types);
+        model.addAttribute("statuses", Activity.Status.values());
+        model.addAttribute("filterInvalid", errors.hasErrors());
+        model.addAttribute("filtered", filter.hasCriteria());
+        return "admin/activities";
+    }
+
+    @GetMapping("/admin/activities/{id}")
+    String details(@PathVariable long id, Model model) {
+        model.addAttribute("activity", activities.find(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        model.addAttribute("registrations", roster.list(id));
+        return "admin/activity-details";
+    }
+
+    @GetMapping("/admin/activities/{id}/delete")
+    String confirmDeletion(@PathVariable long id, Model model) {
+        model.addAttribute("activity", activities.findActive(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        return "admin/activity-delete";
+    }
+
+    @PostMapping("/admin/activities/{id}/delete")
+    String delete(@PathVariable long id) {
+        if (!management.delete(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return "redirect:/admin/activities/" + id;
+    }
+
+    @PostMapping("/admin/activities/{id}/publish")
+    String publish(@PathVariable long id, RedirectAttributes redirect) {
+        switch (management.publish(id)) {
+            case PUBLISHED -> redirect.addFlashAttribute("notice", "活动已发布。");
+            case DEADLINE_PASSED -> redirect.addFlashAttribute("error", "报名截止时间已到，无法发布。");
+            case ALREADY_PUBLISHED -> redirect.addFlashAttribute("notice", "活动已经发布。");
+            case MISSING -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return REDIRECT_TO_LIST;
+    }
+
+    record ListItem(Activity activity, Activity.Status status, boolean canPublish) {}
+}
