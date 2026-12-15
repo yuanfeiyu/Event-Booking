@@ -52,6 +52,15 @@ class ActivityFormController {
         var previous = editingId == null ? null : requireNonDeletedActivity(editingId);
         var types = activities.types();
         var materials = ActivityFormValidator.validateAndReadMaterials(form, types, errors);
+        if (previous != null && !errors.hasErrors()) {
+            if (form.capacity() < previous.registrationCount()) {
+                capacityError(errors, previous.registrationCount());
+            }
+            var existing = new ActivitySchedule(previous.startsAt(), previous.endsAt(), previous.registrationDeadline());
+            if (!existing.equals(form.schedule()) && activities.hasAttendance(previous.id())) {
+                scheduleError(errors);
+            }
+        }
         if (errors.hasErrors()) {
             model.addAttribute("types", types);
             return previous == null ? FORM_VIEW : editPage(previous, form, types, model);
@@ -118,15 +127,20 @@ class ActivityFormController {
                     return "redirect:/admin/activities/" + id;
                 }
                 case MISSING -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-                case SCHEDULE_LOCKED -> errors.reject(
-                        "scheduleLocked", "活动已有签到记录，不能调整举办时间或报名截止时间。另办场次请创建新活动。");
-                case CAPACITY_TOO_LOW -> errors.rejectValue(
-                        "capacity", "capacityBelowRegistrationCount",
-                        "已成功报名 %d 人，人数上限不能低于 %d。".formatted(
-                                result.registrationCount(), result.registrationCount()));
+                case SCHEDULE_LOCKED -> scheduleError(errors);
+                case CAPACITY_TOO_LOW -> capacityError(errors, result.registrationCount());
             }
         }
         return editPage(requireNonDeletedActivity(id), form, types, model);
+    }
+
+    private static void capacityError(BindingResult errors, long count) {
+        errors.rejectValue("capacity", "capacityBelowRegistrationCount",
+                "已成功报名 %d 人，人数上限不能低于 %d。".formatted(count, count));
+    }
+
+    private static void scheduleError(BindingResult errors) {
+        errors.reject("scheduleLocked", "活动已有签到记录，不能调整举办时间或报名截止时间。另办场次请创建新活动。");
     }
 
     private String editPage(

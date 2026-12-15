@@ -1,7 +1,5 @@
 package com.campus.activities.dashboard;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -10,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.campus.activities.AttendanceRate;
 import com.campus.activities.CampusTime;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -45,7 +44,8 @@ class DashboardQuery {
                 .list();
         var ended = rows.stream().filter(row -> row.published() && !row.end().isAfter(now)).toList();
         var upcoming = rows.stream().filter(row -> row.published() && row.start().isAfter(now)).limit(5).toList();
-        var types = rows.stream().collect(Collectors.groupingBy(Event::type, LinkedHashMap::new, Collectors.counting()));
+        var types = rows.stream().filter(Event::published)
+                .collect(Collectors.groupingBy(Event::type, LinkedHashMap::new, Collectors.counting()));
         return new Overview(rows.size(), rows.stream().mapToLong(Event::registered).sum(),
                 rows.stream().mapToLong(Event::attended).sum(), ended.stream().mapToLong(Event::registered).sum(),
                 ended.stream().mapToLong(Event::attended).sum(), upcoming, types, trend(now.toLocalDate()));
@@ -72,8 +72,7 @@ class DashboardQuery {
     record Overview(int total, long registrations, long attendances, long endedRegistrations, long endedAttendances,
             List<Event> upcoming, Map<String, Long> types, Map<String, Long> trend) {
         public String rate() {
-            return endedRegistrations == 0 ? "—" : BigDecimal.valueOf(endedAttendances).movePointRight(2)
-                    .divide(BigDecimal.valueOf(endedRegistrations), 2, RoundingMode.HALF_UP).toPlainString() + "%";
+            return AttendanceRate.format(endedAttendances, endedRegistrations);
         }
     }
 }

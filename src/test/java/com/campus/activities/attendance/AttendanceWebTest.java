@@ -146,7 +146,7 @@ class AttendanceWebTest extends ActivityWebTestSupport {
     }
 
     private String adminRosterPath(String title) throws Exception {
-        return linkTarget(activityRow(adminListPage(), title), "href", "/admin/activities/");
+        return linkTarget(activityRow(adminListPage(title), title), "href", "/admin/activities/");
     }
 
     private String attendancePath(String registration) {

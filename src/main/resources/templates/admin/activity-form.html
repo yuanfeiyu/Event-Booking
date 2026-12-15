@@ -7,7 +7,7 @@
     <a class="back-link" th:href="@{/admin/activities}">← 活动管理</a>
     <div class="page-heading"><h1 th:text="${editingActivity == null ? '创建活动' : '编辑活动'}">创建活动</h1></div>
     <p class="notice warning" th:if="${editingActivity != null and editingActivity.publishedAt() != null}">此活动已发布。保存后，原海报将同步展示最新信息。</p>
-    <form id="activity-editor" class="panel activity-form" th:action="${editingActivity == null} ? @{/admin/activities} : @{/admin/activities/{id}/edit(id=${editingActivity.id()})}" th:object="${form}" method="post" enctype="multipart/form-data">
+    <form id="activity-editor" class="panel activity-form" th:action="${editingActivity == null} ? @{/admin/activities} : @{/admin/activities/{id}/edit(id=${editingActivity.id()})}" th:object="${form}" th:data-unsaved="${#fields.hasAnyErrors()}" method="post" enctype="multipart/form-data">
         <p th:if="${#fields.hasAnyErrors() and !#fields.hasGlobalErrors()}" class="notice error" role="alert">请检查下方标出的字段。</p>
         <div th:if="${#fields.hasGlobalErrors()}" class="notice error" role="alert">
             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
@@ -36,7 +36,7 @@
                 </label>
                 <label class="field">
                     <span>人数上限</span>
-                    <input type="number" th:field="*{capacity}" th:errorclass="invalid" min="1" max="2147483647" step="1" required>
+                    <input type="number" th:field="*{capacity}" th:errorclass="invalid" min="1" th:min="${editingActivity != null and editingActivity.registrationCount() > 0 ? editingActivity.registrationCount() : 1}" max="2147483647" step="1" required>
                     <small class="field-help" th:if="${editingActivity != null}"
                            th:text="|当前已报名 ${editingActivity.registrationCount()} 人|"></small>
                     <small class="field-error" th:errors="*{capacity}"></small>
@@ -110,7 +110,7 @@
                     <label class="field">
                         <span>活动封面</span>
                         <input type="file" th:field="*{cover}" accept="image/jpeg,image/png,image/webp" th:errorclass="invalid">
-                        <small class="field-help">JPG、PNG 或 WebP，建议 16∶9，最大 5 MB。留空使用活动类型对应的默认封面。</small>
+                        <small class="field-help">JPG、PNG 或 WebP，建议 16∶9，最大 5 MB。未设置封面时按活动类型使用默认图。</small>
                         <small class="field-error" th:errors="*{cover}"></small>
                     </label>
                     <button type="button" id="clear-cover" class="text-button" hidden>取消选择</button>

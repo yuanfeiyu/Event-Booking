@@ -3,7 +3,7 @@ const fields = editor.elements;
 const view = document.getElementById("cover-view");
 const clear = document.getElementById("clear-cover");
 let objectUrl;
-let dirty = false;
+let dirty = editor.dataset.unsaved === "true";
 
 function renderCover() {
     if (objectUrl) URL.revokeObjectURL(objectUrl);

@@ -47,7 +47,7 @@ class PublicAddressWebTest extends ActivityWebTestSupport {
         String title = "换网后的讲座-" + UUID.randomUUID();
         String registration = publishAndOpenRegistration(title, 10);
         web.perform(submitRegistration(registration, "已报名同学", "13800000123", "1")).andExpect(status().isOk());
-        String row = activityRow(adminListPage(), title);
+        String row = activityRow(adminListPage(title), title);
         String details = linkTarget(row, "href", "/admin/activities/");
         String poster = linkTarget(row, "href", "/activities/");
         String publicId = poster.substring("/activities/".length());
@@ -69,7 +69,7 @@ class PublicAddressWebTest extends ActivityWebTestSupport {
                 .isEqualTo(origin + "/attendance/" + publicId);
 
         at("2026-12-10T08:00:00Z");
-        assertThat(activityRow(adminListPage(), title)).contains("查看海报").doesNotContain("复制海报链接");
+        assertThat(activityRow(adminListPage(title), title)).contains("查看海报").doesNotContain("复制海报链接");
         web.perform(get(copy).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
     }
 

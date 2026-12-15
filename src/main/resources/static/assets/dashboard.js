@@ -2,7 +2,7 @@ document.querySelectorAll("[data-series]").forEach(element => {
     const data = JSON.parse(element.dataset.series);
     const trend = element.id === "trend";
     if (!Object.values(data).some(Number)) {
-        element.textContent = trend ? "近 7 天暂无报名记录" : "创建活动后可查看类型分布";
+        element.textContent = trend ? "近 7 天暂无报名记录" : "发布活动后可查看类型分布";
         return;
     }
     const chart = echarts.init(element);

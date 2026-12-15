@@ -6,6 +6,7 @@ import java.util.List;
 import com.campus.activities.CampusTime;
 import com.campus.activities.settings.PublicAddress;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,7 +43,7 @@ class ActivityAdminController {
     }
 
     @GetMapping({"/admin/registrations", "/admin/attendance"})
-    String chooseActivity(jakarta.servlet.http.HttpServletRequest request, Model model) {
+    String chooseActivity(HttpServletRequest request, Model model) {
         boolean attendance = request.getRequestURI().endsWith("/attendance");
         model.addAttribute("activeSection", attendance ? "attendance" : "registrations");
         model.addAttribute("items", activities.list().stream().filter(a -> a.publishedAt() != null).toList());
@@ -53,6 +54,9 @@ class ActivityAdminController {
     String list(@ModelAttribute("filter") ActivityListFilter filter, BindingResult errors, Model model) {
         var types = activities.types();
         ActivityFormValidator.validateType(filter.typeId(), types, errors);
+        if (!filter.validOrder()) {
+            errors.rejectValue("sort", "invalidOrder", "请选择有效的排序字段和方向");
+        }
         if (filter.hasReversedDates()) {
             errors.rejectValue("toDate", "reversedDates", "结束日期不能早于开始日期");
         }
@@ -72,9 +76,9 @@ class ActivityAdminController {
         Activity activity = activities.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("activity", activity);
         model.addAttribute("canSharePoster", activity.canSharePosterAt(CampusTime.now(clock)));
-        var registrations = roster.list(id);
-        model.addAttribute("registrations", registrations);
-        model.addAttribute("checkedIn", registrations.stream().filter(row -> row.checkedInAt() != null).count());
+        var details = roster.read(activity);
+        model.addAttribute("registrations", details.entries());
+        model.addAttribute("summary", details.summary());
         return "admin/activity-details";
     }
 

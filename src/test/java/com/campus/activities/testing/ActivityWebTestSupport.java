@@ -3,6 +3,7 @@ package com.campus.activities.testing;
 import java.io.ByteArrayInputStream;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import com.google.zxing.BinaryBitmap;
@@ -48,14 +49,18 @@ public abstract class ActivityWebTestSupport {
     }
 
     protected String publishAndOpenRegistration(String title, int capacity) throws Exception {
-        web.perform(submitActivity(title, "2026-12-10T14:00", "2026-12-10T16:00", "2026-12-10T12:15", capacity))
+        return publishAndOpenRegistration(title, capacity, LocalDate.of(2026, 12, 10));
+    }
+
+    protected String publishAndOpenRegistration(String title, int capacity, LocalDate day) throws Exception {
+        web.perform(submitActivity(title, day + "T14:00", day + "T16:00", day + "T12:15", capacity))
                 .andExpect(redirectedUrl("/admin/activities"));
 
-        String publishPath = linkTarget(activityRow(adminListPage(), title), "action", "/admin/activities/");
+        String publishPath = linkTarget(activityRow(adminListPage(title), title), "action", "/admin/activities/");
         web.perform(post(publishPath).with(user("admin").roles("ADMIN")).with(csrf()))
                 .andExpect(redirectedUrl("/admin/activities"));
 
-        String posterPath = linkTarget(activityRow(adminListPage(), title), "href", "/activities/");
+        String posterPath = linkTarget(activityRow(adminListPage(title), title), "href", "/activities/");
         String poster = web.perform(get(posterPath)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return linkTarget(poster, "href", "/registration/");
@@ -65,14 +70,14 @@ public abstract class ActivityWebTestSupport {
         return post(path).with(csrf()).param("name", name).param("mobile", mobile).param("collegeId", college);
     }
 
-    protected String adminListPage() throws Exception {
-        return web.perform(get("/admin/activities").with(user("admin").roles("ADMIN")))
+    protected String adminListPage(String title) throws Exception {
+        return web.perform(get("/admin/activities").param("title", title).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
     }
 
     protected String activityRow(String page, String title) {
-        int titlePosition = page.indexOf(title);
+        int titlePosition = page.indexOf(title, page.indexOf("<tbody>"));
         assertThat(titlePosition).as("row for %s", title).isNotNegative();
         return page.substring(page.lastIndexOf("<tr", titlePosition), page.indexOf("</tr>", titlePosition));
     }

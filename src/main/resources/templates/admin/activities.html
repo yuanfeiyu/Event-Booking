@@ -54,6 +54,7 @@
             <a class="button button-secondary" th:href="@{/admin/activities}">清除筛选</a>
         </div>
         <small class="field-error" th:errors="*{page}"></small>
+        <small class="field-error" th:errors="*{sort}"></small>
     </form>
     <section class="panel empty-state" th:if="${!filterInvalid and items.isEmpty() and filtered}">
         <h2>没有符合筛选条件的活动</h2>
@@ -110,10 +111,9 @@
     </section>
     <nav class="pagination" aria-label="活动翻页" th:unless="${items.isEmpty()}">
         <span th:text="|共 ${page.total()} 场 · 第 ${page.number()} / ${page.pages()} 页|"></span>
-        <a th:if="${page.number() > 1}" class="button button-secondary"
-           th:href="@{/admin/activities(title=${filter.title()},status=${filter.status()},typeId=${filter.typeId()},fromDate=${filter.fromDate()},toDate=${filter.toDate()},sort=${filter.sort()},direction=${filter.direction()},page=${page.number() - 1})}">上一页</a>
-        <a th:if="${page.number() < page.pages()}" class="button button-secondary"
-           th:href="@{/admin/activities(title=${filter.title()},status=${filter.status()},typeId=${filter.typeId()},fromDate=${filter.fromDate()},toDate=${filter.toDate()},sort=${filter.sort()},direction=${filter.direction()},page=${page.number() + 1})}">下一页</a>
+        <a th:each="delta : ${ {-1, 1} }" th:if="${page.number() + delta >= 1 and page.number() + delta <= page.pages()}"
+           class="button button-secondary" th:text="${delta < 0 ? '上一页' : '下一页'}"
+           th:href="@{/admin/activities(title=${filter.title()},status=${filter.status()},typeId=${filter.typeId()},fromDate=${filter.fromDate()},toDate=${filter.toDate()},sort=${filter.sort()},direction=${filter.direction()},page=${page.number() + delta})}"></a>
     </nav>
 </main>
 <script th:src="@{/assets/copy-poster.js}"></script>

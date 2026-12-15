@@ -45,7 +45,7 @@ class RegistrationWebTest extends ActivityWebTestSupport {
         web.perform(get(registrationPath))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("示例参与人"))));
-        String row = activityRow(adminListPage(), title);
+        String row = activityRow(adminListPage(title), title);
         assertThat(row).contains("1 / 2");
         String detailsPath = linkTarget(row, "href", "/admin/activities/");
         web.perform(get(detailsPath))
@@ -75,7 +75,7 @@ class RegistrationWebTest extends ActivityWebTestSupport {
         web.perform(submitRegistration(path, name, mobile, college))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(message)));
-        assertThat(activityRow(adminListPage(), title)).contains("0 / 2");
+        assertThat(activityRow(adminListPage(title), title)).contains("0 / 2");
     }
 
     @Test
@@ -89,14 +89,14 @@ class RegistrationWebTest extends ActivityWebTestSupport {
         web.perform(submitRegistration(first, "再次提交", "13800001234", "2"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("已报名")));
-        assertThat(activityRow(adminListPage(), firstTitle)).contains("1 / 1");
+        assertThat(activityRow(adminListPage(firstTitle), firstTitle)).contains("1 / 1");
 
         String secondTitle = "第二场活动-" + UUID.randomUUID();
         String second = publishAndOpenRegistration(secondTitle, 2);
         web.perform(submitRegistration(second, "报名测试", "13800001234", "2"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("报名成功")));
-        assertThat(activityRow(adminListPage(), secondTitle)).contains("1 / 2");
+        assertThat(activityRow(adminListPage(secondTitle), secondTitle)).contains("1 / 2");
     }
 
     @Test
@@ -113,7 +113,7 @@ class RegistrationWebTest extends ActivityWebTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("报名已截止")))
                 .andExpect(content().string(not(containsString("报名成功"))));
-        assertThat(activityRow(adminListPage(), title)).contains("0 / 2");
+        assertThat(activityRow(adminListPage(title), title)).contains("0 / 2");
     }
 
     @Test
@@ -129,7 +129,7 @@ class RegistrationWebTest extends ActivityWebTestSupport {
                 .andExpect(content().string(containsString("该手机号已报名")))
                 .andExpect(content().string(containsString("报名已截止")))
                 .andExpect(content().string(not(containsString("提交报名"))));
-        assertThat(activityRow(adminListPage(), title)).contains("1 / 2");
+        assertThat(activityRow(adminListPage(title), title)).contains("1 / 2");
     }
 
     @Test
@@ -151,7 +151,7 @@ class RegistrationWebTest extends ActivityWebTestSupport {
             assertThat(results.stream().filter(result -> result.contains("报名成功"))).hasSize(1);
             assertThat(results.stream().filter(result -> result.contains("已满员"))).hasSize(1);
         }
-        assertThat(activityRow(adminListPage(), title)).contains("2 / 2");
+        assertThat(activityRow(adminListPage(title), title)).contains("2 / 2");
         web.perform(get(path))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("已满员")))

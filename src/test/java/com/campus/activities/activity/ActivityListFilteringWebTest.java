@@ -27,6 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @MySqlWebTest
 class ActivityListFilteringWebTest {
 
+    private final String group = UUID.randomUUID().toString();
+
     private static final String LIST = "/admin/activities";
 
     @Autowired
@@ -52,7 +54,7 @@ class ActivityListFilteringWebTest {
         create(wrongDate, 1, "2026-12-22T00:15", true);
 
         at("2026-12-20T03:00:00Z");
-        String filtered = list(get(LIST).param("status", "OPEN").param("typeId", "1")
+        String filtered = list(get(LIST).param("title", group).param("status", "OPEN").param("typeId", "1")
                 .param("fromDate", "2026-12-21").param("toDate", "2026-12-21"));
         assertThat(activityRow(filtered, match)).contains("报名中", "2026年12月19日 11:00");
         assertThat(filtered)
@@ -60,7 +62,7 @@ class ActivityListFilteringWebTest {
                         "name=\"fromDate\" value=\"2026-12-21\"", "name=\"toDate\" value=\"2026-12-21\"",
                         "href=\"/admin/activities\">清除筛选</a>")
                 .doesNotContain(wrongStatus, wrongType, wrongDate);
-        assertThat(list(get(LIST))).contains(match, wrongStatus, wrongType, wrongDate);
+        assertThat(list(get(LIST).param("title", group))).contains(match, wrongStatus, wrongType, wrongDate);
     }
 
     @Test
@@ -92,7 +94,7 @@ class ActivityListFilteringWebTest {
         web.perform(post(deletedDetails + "/delete").with(user("admin").roles("ADMIN")).with(csrf()))
                 .andExpect(redirectedUrl(deletedDetails));
 
-        assertThat(list(get(LIST).param("status", "").param("typeId", "3").param("fromDate", "").param("toDate", "")))
+        assertThat(list(get(LIST).param("title", group).param("status", "").param("typeId", "3").param("fromDate", "").param("toDate", "")))
                 .contains(matching).doesNotContain(otherType, deleted);
     }
 
@@ -107,14 +109,14 @@ class ActivityListFilteringWebTest {
         create(late, 1, "2026-12-22T23:59:59.999999", true);
         create(nextDay, 1, "2026-12-23T00:00", true);
 
-        String range = list(get(LIST).param("fromDate", "2026-12-21").param("toDate", "2026-12-22"));
+        String range = list(get(LIST).param("title", group).param("fromDate", "2026-12-21").param("toDate", "2026-12-22"));
         assertThat(activityRow(range, midnight)).contains("2026年12月21日", "2026年12月19日 11:00");
         assertThat(range).contains(late).doesNotContain(overnightFromPreviousDay, nextDay);
-        assertThat(list(get(LIST).param("fromDate", "2026-12-23")))
+        assertThat(list(get(LIST).param("title", group).param("fromDate", "2026-12-23")))
                 .contains(nextDay).doesNotContain(overnightFromPreviousDay, midnight, late);
-        assertThat(list(get(LIST).param("toDate", "2026-12-20")))
+        assertThat(list(get(LIST).param("title", group).param("toDate", "2026-12-20")))
                 .contains(overnightFromPreviousDay).doesNotContain(midnight, late, nextDay);
-        assertThat(list(get(LIST).param("fromDate", "2026-12-19").param("toDate", "2026-12-19")))
+        assertThat(list(get(LIST).param("title", group).param("fromDate", "2026-12-19").param("toDate", "2026-12-19")))
                 .doesNotContain(overnightFromPreviousDay, midnight, late, nextDay);
     }
 
@@ -158,7 +160,7 @@ class ActivityListFilteringWebTest {
     }
 
     private void assertStatusFilter(String status, String title, String label, String... excluded) throws Exception {
-        String filtered = list(get(LIST).param("status", status));
+        String filtered = list(get(LIST).param("title", group).param("status", status));
         assertThat(activityRow(filtered, title)).contains(label);
         assertThat(filtered).doesNotContain(excluded);
     }
@@ -174,7 +176,7 @@ class ActivityListFilteringWebTest {
     }
 
     private String fixtureTitle(String label) {
-        return label + "-" + UUID.randomUUID();
+        return label + "-" + group;
     }
 
     private String create(String title, int type, String startsAt, boolean published) throws Exception {
@@ -185,7 +187,7 @@ class ActivityListFilteringWebTest {
                         .param("startsAt", starts.toString()).param("endsAt", starts.plusHours(1).toString())
                         .param("registrationDeadline", starts.minusHours(2).toString()))
                 .andExpect(redirectedUrl(LIST));
-        String row = activityRow(list(get(LIST)), title);
+        String row = activityRow(list(get(LIST).param("title", title)), title);
         var link = Pattern.compile("href=\"(/admin/activities/\\d+)\"").matcher(row);
         assertThat(link.find()).isTrue();
         String details = link.group(1);

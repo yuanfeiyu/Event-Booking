@@ -3,6 +3,7 @@ package com.campus.activities.activity;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.Set;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -15,6 +16,14 @@ record ActivityListFilter(
         Long typeId,
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+
+    private static final Set<String> SORTS = Set.of("start", "published", "registrations");
+    private static final Set<String> DIRECTIONS = Set.of("asc", "desc");
+
+    boolean validOrder() {
+        return (sort == null || sort.isEmpty() || SORTS.contains(sort))
+                && (direction == null || direction.isEmpty() || DIRECTIONS.contains(direction));
+    }
 
     boolean hasCriteria() {
         return (title != null && !title.isBlank()) || status != null || typeId != null || fromDate != null || toDate != null;

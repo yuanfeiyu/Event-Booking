@@ -170,6 +170,20 @@ class ActivityEditingWebTest {
     }
 
     @Test
+    @org.springframework.transaction.annotation.Transactional
+    void previewRejectsCapacityBelowRegistrationCountAndKeepsTheFormDirty() throws Exception {
+        var links = createActivity("预览人数", 3, ORIGINAL, true);
+        web.perform(registrationForm(links, "同学甲", "13800007801"));
+        web.perform(registrationForm(links, "同学乙", "13800007802"));
+        String id = links.details().substring(links.details().lastIndexOf('/') + 1);
+        web.perform(activityForm("/admin/activities/preview", links.title(), "新场地", ORIGINAL, 1)
+                        .param("editingId", id))
+                .andExpect(content().string(containsString("人数上限不能低于 2")))
+                .andExpect(content().string(containsString("data-unsaved=\"true\"")));
+        assertThat(activityRow(links.title())).contains("2 / 3", "图书馆报告厅");
+    }
+
+    @Test
     void capacityCannotFallBelowThirtyRegistrationsAndThirtyShowsFull() throws Exception {
         var links = createActivity("已有三十个报名", 40, ORIGINAL, true);
         for (int number = 1; number <= 30; number++) {
@@ -299,8 +313,9 @@ class ActivityEditingWebTest {
     }
 
     private String activityRow(String title) throws Exception {
-        String page = adminPage("/admin/activities");
-        int position = page.indexOf(title);
+        String page = web.perform(get("/admin/activities").param("title", title).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        int position = page.indexOf(title, page.indexOf("<tbody>"));
         assertThat(position).as("activity row for %s", title).isNotNegative();
         return page.substring(page.lastIndexOf("<tr", position), page.indexOf("</tr>", position));
     }

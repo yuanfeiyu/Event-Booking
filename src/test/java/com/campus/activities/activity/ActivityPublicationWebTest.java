@@ -72,7 +72,7 @@ class ActivityPublicationWebTest extends ActivityWebTestSupport {
     @Test
     void unpublishedActivityRemainsPrivateAndRejectsRegistration() throws Exception {
         var activity = createActivity();
-        web.perform(get("/admin/activities").with(user("admin").roles("ADMIN")))
+        web.perform(get("/admin/activities").param("title", TITLE).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(TITLE)))
                 .andExpect(content().string(containsString("未发布")));
@@ -93,7 +93,7 @@ class ActivityPublicationWebTest extends ActivityWebTestSupport {
     void publishingProducesAPublicPosterAndAnActualScannableQrCode() throws Exception {
         var activity = createActivity();
         web.perform(publish(activity)).andExpect(redirectedUrl("/admin/activities"));
-        web.perform(get("/admin/activities").with(user("admin").roles("ADMIN")))
+        web.perform(get("/admin/activities").param("title", TITLE).with(user("admin").roles("ADMIN")))
                 .andExpect(content().string(containsString("报名中")))
                 .andExpect(content().string(containsString("12月10日")));
         web.perform(get("/activities/{id}", activity.publicId()))
@@ -128,7 +128,7 @@ class ActivityPublicationWebTest extends ActivityWebTestSupport {
                 .andExpect(redirectedUrl("/admin/activities"))
                 .andReturn();
 
-        String adminPage = web.perform(get("/admin/activities").with(user("admin").roles("ADMIN"))
+        String adminPage = web.perform(get("/admin/activities").param("title", title).with(user("admin").roles("ADMIN"))
                         .flashAttrs(saved.getFlashMap()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("活动草稿已保存。")))
@@ -144,12 +144,12 @@ class ActivityPublicationWebTest extends ActivityWebTestSupport {
         web.perform(submitActivity(title, "2028-01-01T09:00", "2029-01-01T10:00", "2027-12-31T23:00"))
                 .andExpect(redirectedUrl("/admin/activities"));
 
-        String savedRow = activityRow(adminListPage(), title);
+        String savedRow = activityRow(adminListPage(title), title);
         String publishPath = linkTarget(savedRow, "action", "/admin/activities/");
         web.perform(post(publishPath).with(user("admin").roles("ADMIN")).with(csrf()))
                 .andExpect(redirectedUrl("/admin/activities"));
 
-        String adminPage = adminListPage();
+        String adminPage = adminListPage(title);
         String publishedRow = activityRow(adminPage, title);
         assertThat(publishedRow).contains("2028年01月01日", "2029年01月01日 10:00", "2026年12月10日 11:00");
         assertThat(adminPage).contains("北京时间");
@@ -173,7 +173,7 @@ class ActivityPublicationWebTest extends ActivityWebTestSupport {
         at("2026-12-10T04:15:00Z");
         web.perform(get("/registration/{id}", activity.publicId()))
                 .andExpect(content().string(containsString("已截止")));
-        web.perform(get("/admin/activities").with(user("admin").roles("ADMIN")))
+        web.perform(get("/admin/activities").param("title", TITLE).with(user("admin").roles("ADMIN")))
                 .andExpect(content().string(containsString("已截止")));
         at("2026-12-10T08:00:00Z");
         web.perform(get("/activities/{id}", activity.publicId()))

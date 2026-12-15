@@ -62,11 +62,11 @@ class ActivityDeletionWebTest {
             throws Exception {
         var activity = createActivity(published);
         at(now);
-        assertThat(adminList()).contains(activity.title(), label);
+        assertThat(adminList(activity.title())).contains(activity.title(), label);
 
         web.perform(post(activity.delete()).with(csrf())).andExpect(status().is3xxRedirection());
         web.perform(post(activity.delete()).with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
-        assertThat(adminList()).contains(activity.title());
+        assertThat(adminList(activity.title())).contains(activity.title());
 
         web.perform(get(activity.details()).with(user("admin").roles("ADMIN")))
                 .andExpect(content().string(containsString("href=\"" + activity.delete() + "\"")));
@@ -74,10 +74,10 @@ class ActivityDeletionWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("确认删除")))
                 .andExpect(content().string(containsString(activity.title())));
-        assertThat(adminList()).contains(activity.title());
+        assertThat(adminList(activity.title())).contains(activity.title());
 
         delete(activity);
-        assertThat(adminList()).doesNotContain(activity.title());
+        assertThat(adminList(activity.title())).doesNotContain(activity.title());
         web.perform(get(activity.details()).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("活动已删除")))
@@ -111,7 +111,7 @@ class ActivityDeletionWebTest {
 
         String history = adminDetails(activity);
         assertThat(history).contains("活动已删除", "已报名 2 人")
-                .doesNotContain("13800005003", "打开签到二维码", "查看海报");
+                .doesNotContain("本场统计", "13800005003", "打开签到二维码", "查看海报");
         assertThat(tableRow(history, "13800005001")).contains("已签到", "2026年12月10日 13:31:12");
         assertThat(tableRow(history, "13800005002")).contains("未签到");
     }
@@ -216,7 +216,7 @@ class ActivityDeletionWebTest {
     }
 
     private String activityRow(String title) throws Exception {
-        return tableRow(adminList(), title);
+        return tableRow(adminList(title), title);
     }
 
     private String tableRow(String html, String value) {
@@ -231,9 +231,10 @@ class ActivityDeletionWebTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
     }
 
-    private String adminList() throws Exception {
-        return web.perform(get("/admin/activities").with(user("admin").roles("ADMIN")))
+    private String adminList(String title) throws Exception {
+        String page = web.perform(get("/admin/activities").param("title", title).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return page.substring(page.indexOf("</form>", page.indexOf("activity-filters")));
     }
 
     private String linkIn(String markup, String prefix) {
