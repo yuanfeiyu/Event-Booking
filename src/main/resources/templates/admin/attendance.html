@@ -11,7 +11,8 @@
         </div>
         <div class="page-actions">
             <a class="button button-secondary" th:href="@{/admin/activities/{id}(id=${activity.id()})}">活动详情</a>
-            <a class="button button-primary" th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">打开签到二维码</a>
+            <a class="button button-primary" th:href="@{/admin/activities/{id}/attendance/screen(id=${activity.id()})}">现场签到大屏</a>
+            <a class="button button-secondary" th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">打开签到二维码</a>
         </div>
     </div>
     <p th:replace="~{fragments/activity :: address-warning}"></p>

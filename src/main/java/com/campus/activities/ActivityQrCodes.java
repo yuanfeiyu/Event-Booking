@@ -32,13 +32,17 @@ public class ActivityQrCodes {
     }
 
     public ResponseEntity<byte[]> image(String address) throws IOException, WriterException {
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .cacheControl(CacheControl.noStore())
+                .body(png(address));
+    }
+
+    public byte[] png(String address) throws IOException, WriterException {
         var matrix = new QRCodeWriter().encode(address, BarcodeFormat.QR_CODE, 320, 320,
                 Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M));
         var image = new ByteArrayOutputStream();
         MatrixToImageWriter.writeToStream(matrix, "PNG", image, new MatrixToImageConfig(0xff172554, 0xffffffff));
-        return ResponseEntity.ok()
-                .contentType(MediaType.IMAGE_PNG)
-                .cacheControl(CacheControl.noStore())
-                .body(image.toByteArray());
+        return image.toByteArray();
     }
 }

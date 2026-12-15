@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('现场签到大屏')}"></head>
+<body class="projection">
+<header class="projection-bar">
+    <span th:replace="~{fragments/layout :: brand}"></span>
+    <a id="back" th:href="@{/admin/activities/{id}/attendance(id=${activityId})}">返回签到管理</a>
+    <button id="fullscreen" class="button button-secondary" type="button">全屏展示</button>
+</header>
+<main id="screen" th:data-source="@{/admin/activities/{id}/attendance/screen/state(id=${activityId})}">
+    <div id="message" role="status">正在获取签到进度…</div>
+    <a id="login" class="button button-primary" hidden th:href="@{/login}">重新登录</a>
+    <section id="live" hidden>
+        <div class="projection-info">
+            <strong id="phase"></strong>
+            <h1 id="title"></h1>
+            <dl>
+                <div><dt>已报名</dt><dd id="registered"></dd></div>
+                <div><dt>已签到</dt><dd id="attended"></dd></div>
+                <div><dt>未签到</dt><dd id="absent"></dd></div>
+            </dl>
+            <div class="projection-rate"><span id="caption">到场率</span><strong id="rate"></strong></div>
+            <progress id="progress" aria-label="签到进度" max="1"></progress>
+        </div>
+        <div class="projection-card">
+            <img width="320" height="320" alt="本场签到二维码" id="code" hidden>
+            <strong id="prompt"></strong>
+            <span id="countdown"></span>
+            <small id="local" hidden>仅限本机预览，请在系统设置中确认公开访问地址</small>
+        </div>
+    </section>
+</main>
+<script th:src="@{/assets/attendance-screen.js}"></script>
+</body>
+</html>

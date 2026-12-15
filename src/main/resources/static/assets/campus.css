@@ -287,3 +287,32 @@ progress::-webkit-progress-value { background:var(--primary) }
     .roster-fields { grid-template-columns:minmax(0,1fr); gap:10px }
     .roster td { padding-left:88px }
 }
+
+/* 现场签到大屏 */
+.projection { min-height:100dvh; background:radial-gradient(ellipse at top right,#2049a0,transparent 65%),#0f204a; color:white }
+.projection-bar { display:flex; align-items:center; gap:20px; padding:2.5vh 5vw }
+.projection-bar .wordmark,.projection-bar a { color:white }
+.projection-bar .wordmark { margin-right:auto }
+#screen { width:min(90vw,1600px); margin:auto; min-height:82dvh; display:grid; align-content:center; gap:24px; justify-items:center }
+#message { font-size:clamp(24px,3vw,54px); font-weight:600 }
+#live { display:grid; width:100%; grid-template-columns:minmax(0,1fr) min(38vw,66vh); align-items:center; gap:6vw }
+.projection-info { font-size:clamp(16px,1.65vw,32px); color:#dbeafe }
+#phase { font-size:1em; color:#99f6e4 }
+.projection h1 { margin:2vh 0 6vh; font-size:clamp(28px,3.6vw,75px); color:white }
+.projection dl,.projection-rate { display:flex; align-items:center; justify-content:space-between }
+.projection dd { font-size:2.5em; font-weight:700; color:white; line-height:1.3 }
+.projection #attended { color:#5eead4 }
+.projection-rate { margin-top:4vh }
+#progress { display:block; width:100%; height:1em; margin-top:8px; accent-color:#2dd4bf }
+.projection-card { background:white; color:#172554; text-align:center; padding:3vh 1.5vw; border-radius:24px; box-shadow:0 24px 72px #030e3644 }
+#code { width:min(100%,49vh); height:auto; image-rendering:pixelated }
+#prompt,#countdown,#local { display:block }
+#prompt { font-size:clamp(16px,1.65vw,32px) }
+#countdown { font-size:clamp(32px,4.2vw,78px); font-weight:750; color:var(--primary); font-variant-numeric:tabular-nums; line-height:1.25 }
+#local { color:#854d0e }
+@media(max-width:760px) {
+    #live { grid-template-columns:1fr; padding-bottom:32px }
+    .projection-bar .wordmark span { display:none }
+    .projection h1 { margin-bottom:2vh }
+    .projection-rate { margin-top:2vh }
+}

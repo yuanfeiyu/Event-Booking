@@ -16,7 +16,8 @@
                 <p class="muted" th:text="|${@activityTimeDisplay.format(item.startsAt())} · 已报名 ${item.registrationCount()} 人|"></p></div>
             <div class="page-actions">
                 <a class="button button-secondary" th:href="@{/admin/activities/{id}/attendance(id=${item.id()})}">核对签到</a>
-                <a class="button button-primary" th:href="@{/admin/activities/{id}/attendance-qr.png(id=${item.id()})}">打开签到二维码</a>
+                <a class="button button-primary" th:href="@{/admin/activities/{id}/attendance/screen(id=${item.id()})}">现场签到大屏</a>
+                <a class="button button-secondary" th:href="@{/admin/activities/{id}/attendance-qr.png(id=${item.id()})}">打开签到二维码</a>
             </div>
         </div>
     </section>
