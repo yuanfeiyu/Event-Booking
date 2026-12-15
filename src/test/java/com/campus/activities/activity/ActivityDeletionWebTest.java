@@ -109,11 +109,13 @@ class ActivityDeletionWebTest {
         web.perform(registration(activity, "删除后报名人", "13800005003")).andExpect(status().isNotFound());
         web.perform(attendance(activity, "13800005002")).andExpect(status().isNotFound());
 
+        web.perform(get("/admin/registrations").param("title", activity.title()).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("共 0 条")));
         String history = adminDetails(activity);
         assertThat(history).contains("活动已删除", "已报名 2 人")
-                .doesNotContain("本场统计", "13800005003", "打开签到二维码", "查看海报");
-        assertThat(tableRow(history, "13800005001")).contains("已签到", "2026年12月10日 13:31:12");
-        assertThat(tableRow(history, "13800005002")).contains("未签到");
+                .doesNotContain("本场统计", "138****5003", "13800005001", "打开签到二维码", "查看海报");
+        assertThat(tableRow(history, "138****5001")).contains("已签到", "2026年12月10日 13:31:12");
+        assertThat(tableRow(history, "138****5002")).contains("未签到");
     }
 
     @Test
@@ -172,7 +174,7 @@ class ActivityDeletionWebTest {
             }
         }
         web.perform(registration(activity, "删除后报名人", "13800005005")).andExpect(status().isNotFound());
-        assertThat(adminDetails(activity)).contains("已报名 1 人", "13800005004").doesNotContain("13800005005");
+        assertThat(adminDetails(activity)).contains("已报名 1 人", "138****5004").doesNotContain("138****5005");
     }
 
     private void await(CountDownLatch latch) {

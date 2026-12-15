@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.Optional;
 
 import com.campus.activities.CampusTime;
+import com.campus.activities.MainlandMobile;
 import com.campus.activities.activity.Activity;
 import com.campus.activities.activity.ActivityAccess;
 
@@ -53,7 +54,7 @@ class RegistrationController {
                     model.addAttribute("activity", activities.findPublishedForReceipt(publicId)
                             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
                     String mobile = form.mobile();
-                    model.addAttribute("maskedMobile", mobile.substring(0, 3) + "****" + mobile.substring(7));
+                    model.addAttribute("maskedMobile", MainlandMobile.mask(mobile));
                     return "public/receipt";
                 }
                 case ALREADY_REGISTERED -> model.addAttribute("registrationNotice", "该手机号已报名，无需重复提交。");

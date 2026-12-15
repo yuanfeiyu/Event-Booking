@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('报名管理')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: admin-header}"></header>
+<main class="shell workspace">
+    <div class="page-heading">
+        <h1>报名管理</h1>
+        <a th:if="${activity != null}" th:href="@{/admin/registrations}">查看全部活动</a>
+    </div>
+    <form class="panel activity-filters" id="roster-filter" th:action="@{/admin/registrations}" th:object="${filter}" method="get">
+        <th:block th:if="${activity != null}">
+            <input type="hidden" th:field="*{activityId}">
+            <h2 th:text="${activity.title()}"></h2>
+        </th:block>
+        <div class="roster-fields">
+            <label class="field" th:if="${activity == null}"><span>活动名称</span><input th:field="*{title}" placeholder="搜索活动名称" maxlength="120"></label>
+            <label class="field"><span>姓名</span><input th:field="*{name}" placeholder="搜索参与人" maxlength="80"></label>
+            <label class="field"><span>手机号</span><input th:field="*{mobile}" inputmode="numeric" placeholder="支持部分号码" maxlength="11"></label>
+            <label class="field"><span>学院</span><select th:field="*{collegeId}">
+                <option value="">全部学院</option>
+                <option th:each="college : ${colleges}" th:value="${college.id()}" th:text="${college.name()}"></option>
+            </select></label>
+            <label class="field"><span>报名日期从</span><input type="date" th:field="*{fromDate}"></label>
+            <label class="field"><span>报名日期至</span><input type="date" th:field="*{toDate}"></label>
+            <label class="field"><span>签到状态</span><select th:field="*{attended}">
+                <option value="">全部状态</option><option value="true">已签到</option><option value="false">未签到</option>
+            </select></label>
+            <div class="page-actions">
+                <a class="button button-secondary" th:href="${activity == null} ? @{/admin/registrations} : @{/admin/registrations(activityId=${activity.id()})}">重置</a>
+                <button class="button button-primary" type="submit">查询</button>
+            </div>
+        </div>
+    </form>
+    <p class="notice error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <section th:if="${roster != null}">
+        <div class="page-heading">
+            <h2 th:text="|报名名单 · 共 ${roster.count()} 条|"></h2>
+            <span class="muted">北京时间</span>
+        </div>
+        <div th:replace="~{fragments/roster :: list(${activity == null})}"></div>
+    </section>
+</main>
+</body>
+</html>

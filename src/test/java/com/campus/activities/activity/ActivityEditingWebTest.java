@@ -119,7 +119,7 @@ class ActivityEditingWebTest {
         web.perform(activityForm(links.edit(), links.title(), "改期后的场地", NEXT_DAY, 2))
                 .andExpect(redirectedUrl(links.details()));
         assertThat(activityRow(links.title())).contains("报名中", "1 / 2");
-        assertThat(adminPage(links.details())).contains("原报名人", "13800004101", "未签到");
+        assertThat(adminPage(links.details())).contains("原报名人", "138****4101", "未签到");
         web.perform(get(links.poster())).andExpect(content().string(containsString("2026年12月11日 14:00")));
         web.perform(get(links.registration())).andExpect(content().string(containsString("提交报名")));
         web.perform(registrationForm(links, "原报名人", "13800004101"))
@@ -199,7 +199,8 @@ class ActivityEditingWebTest {
         web.perform(activityForm(links.edit(), links.title(), "图书馆报告厅", ORIGINAL, 30))
                 .andExpect(redirectedUrl(links.details()));
         assertThat(activityRow(links.title())).contains("30 / 30");
-        assertThat(adminPage(links.details())).contains("已报名 30 人", "13800000001", "13800000030");
+        assertThat(adminPage(links.details())).contains("已报名 30 人", "138****0030", "下一页");
+        assertThat(adminPage(links.details() + "?page=2")).contains("已报名 30 人", "138****0001");
         web.perform(get(links.registration())).andExpect(content().string(containsString("本场活动已满员")))
                 .andExpect(content().string(not(containsString("提交报名"))));
         web.perform(registrationForm(links, "无剩余名额", "13800000031"))
@@ -218,7 +219,7 @@ class ActivityEditingWebTest {
         assertThat(race.edit().getResponse().getStatus()).isEqualTo(200);
         assertThat(race.edit().getResponse().getContentAsString()).contains("人数上限不能低于 2");
         assertThat(activityRow(links.title())).contains("2 / 2");
-        assertThat(adminPage(links.details())).contains("13800004301", "13800004302");
+        assertThat(adminPage(links.details())).contains("138****4301", "138****4302");
     }
 
     @Test
@@ -233,7 +234,7 @@ class ActivityEditingWebTest {
         assertThat(activityRow(links.title())).contains("已截止", "1 / 2");
         web.perform(registrationForm(links, "截止后到达", "13800004402"))
                 .andExpect(content().string(containsString("报名已截止")));
-        assertThat(adminPage(links.details())).contains("13800004401").doesNotContain("13800004402");
+        assertThat(adminPage(links.details())).contains("138****4401").doesNotContain("138****4402");
     }
 
     private EditRace registerWhileEditing(ActivityLinks links, String mobile, Schedule schedule, int capacity)

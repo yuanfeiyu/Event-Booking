@@ -6,7 +6,6 @@ import java.util.List;
 import com.campus.activities.CampusTime;
 import com.campus.activities.settings.PublicAddress;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -42,10 +42,9 @@ class ActivityAdminController {
         this.clock = clock;
     }
 
-    @GetMapping({"/admin/registrations", "/admin/attendance"})
-    String chooseActivity(HttpServletRequest request, Model model) {
-        boolean attendance = request.getRequestURI().endsWith("/attendance");
-        model.addAttribute("activeSection", attendance ? "attendance" : "registrations");
+    @GetMapping("/admin/attendance")
+    String chooseActivity(Model model) {
+        model.addAttribute("activeSection", "attendance");
         model.addAttribute("items", activities.list().stream().filter(a -> a.publishedAt() != null).toList());
         return "admin/choose-activity";
     }
@@ -72,12 +71,12 @@ class ActivityAdminController {
     }
 
     @GetMapping("/admin/activities/{id}")
-    String details(@PathVariable long id, Model model) {
+    String details(@PathVariable long id, @RequestParam(defaultValue = "1") int page, Model model) {
         Activity activity = activities.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("activity", activity);
         model.addAttribute("canSharePoster", activity.canSharePosterAt(CampusTime.now(clock)));
-        var details = roster.read(activity);
-        model.addAttribute("registrations", details.entries());
+        var details = roster.details(activity, page);
+        model.addAttribute("roster", details);
         model.addAttribute("summary", details.summary());
         return "admin/activity-details";
     }

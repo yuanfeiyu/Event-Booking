@@ -54,7 +54,7 @@ class RegistrationWebTest extends ActivityWebTestSupport {
         web.perform(get(detailsPath).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("示例参与人")))
-                .andExpect(content().string(containsString("13800001234")))
+                .andExpect(content().string(containsString("138****1234")))
                 .andExpect(content().string(containsString("计算机学院")));
     }
 

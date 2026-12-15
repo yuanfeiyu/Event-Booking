@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="list(crossActivity)">
+    <div class="panel empty-state" th:if="${roster.entries().isEmpty()}">
+        <p th:text="${activeSection == null ? '还没有报名记录。' : '暂无符合条件的记录。'}"></p>
+    </div>
+    <div class="panel table-scroll roster" th:unless="${roster.entries().isEmpty()}">
+        <table>
+            <thead>
+            <tr>
+                <th th:if="${crossActivity}">活动 · 单场名单</th>
+                <th>姓名</th><th>手机号</th><th>学院</th><th>报名时间</th><th>签到状态</th>
+                <th th:unless="${crossActivity}">首次签到时间</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="entry : ${roster.entries()}" th:with="checked=${entry.checkedInAt()}">
+                <td data-label="活动" th:if="${crossActivity}">
+                    <a th:href="@{/admin/registrations(activityId=${entry.activityId()})}" th:text="${entry.title()}"></a>
+                </td>
+                <td data-label="姓名" th:text="${entry.name()}"></td>
+                <td data-label="手机号" class="nowrap">
+                    <span th:text="${entry.maskedMobile()}"></span>
+                    <button type="button" th:data-mobile-url="@{/admin/registrations/{id}/mobile(id=${entry.id()})}">查看</button>
+                </td>
+                <td data-label="学院" th:text="${entry.collegeName()}"></td>
+                <td data-label="报名时间" th:text="${#temporals.format(entry.registeredAt(), 'yyyy年MM月dd日 HH:mm:ss')}"></td>
+                <td data-label="签到状态"><span class="status" th:classappend="${checked != null} ? 'status-open'"
+                           th:text="${checked == null ? '未签到' : '已签到'}"></span></td>
+                <td data-label="首次签到时间" th:unless="${crossActivity}"
+                    th:text="${checked == null ? '—' : #temporals.format(checked, 'yyyy年MM月dd日 HH:mm:ss')}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="field-error" role="alert" id="mobile-error"></p>
+    <nav class="pagination" aria-label="名单翻页" th:if="${roster.pages() > 1}">
+        <button th:if="${roster.current() > 1}" class="button button-secondary button-small" form="roster-filter"
+                type="submit" name="page" th:value="${roster.current() - 1}">上一页</button>
+        <span th:text="|第 ${roster.current()} / ${roster.pages()} 页|"></span>
+        <button th:if="${roster.current() < roster.pages()}" class="button button-secondary button-small" form="roster-filter"
+                type="submit" name="page" th:value="${roster.current() + 1}">下一页</button>
+    </nav>
+    <script defer th:src="@{/assets/roster.js}"></script>
+</div>
+</body>
+</html>

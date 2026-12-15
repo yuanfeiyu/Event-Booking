@@ -6,6 +6,10 @@ public final class MainlandMobile {
 
     private MainlandMobile() {}
 
+    public static String mask(String mobile) {
+        return mobile.substring(0, 3) + "****" + mobile.substring(7);
+    }
+
     public static String normalize(String mobile) {
         return mobile == null ? null : mobile.strip();
     }

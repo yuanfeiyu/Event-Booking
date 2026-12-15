@@ -58,7 +58,7 @@ class AttendanceWebTest extends ActivityWebTestSupport {
         web.perform(get(rosterPath).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("签到参与人")))
-                .andExpect(content().string(containsString("13800001235")))
+                .andExpect(content().string(containsString("138****1235")))
                 .andExpect(content().string(containsString("计算机学院")))
                 .andExpect(content().string(containsString("已签到")))
                 .andExpect(content().string(containsString("2026年12月10日 13:30:00")));
