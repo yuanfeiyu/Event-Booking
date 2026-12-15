@@ -225,3 +225,23 @@ legend small { color:var(--muted); font-weight:400; font-size:13px }
 .cover-picker img,.poster-cover { display:block; width:100%; aspect-ratio:16/9; object-fit:cover }
 .cover-picker img { border-radius:9px }
 @media(max-width:650px) { .cover-picker { grid-template-columns:minmax(0,1fr) } }
+.poster-top { display:grid; grid-template-columns:44% minmax(0,1fr); align-items:center; background:#f8faff; border-bottom:1px solid var(--line) }
+.poster-heading { padding:26px 32px }
+.poster-heading h1 { margin:12px 0 24px; font-size:clamp(22px,3vw,30px) }
+.progress-line { display:flex; gap:6px; justify-content:space-between; flex-wrap:wrap; color:var(--muted); font-size:14px }
+.progress-line strong { color:var(--primary); font-weight:550 }
+progress { appearance:none; width:100%; border:0; border-radius:8px; height:7px; overflow:hidden; background:#dbeafe; accent-color:var(--primary) }
+progress::-webkit-progress-bar { background:#dbeafe }
+progress::-webkit-progress-value { background:var(--primary) }
+.poster-main:only-child { grid-column:1/-1 }
+.poster-main,.poster-materials .page-actions,.poster-materials a { min-width:0 }
+.qr-card .notice { font-size:13px; margin:0; text-align:left }
+@media(max-width:700px) {
+    .poster-top { grid-template-columns:1fr }
+    .poster-heading { padding:18px 20px }
+    .poster-heading h1 { margin:8px 0 14px }
+    .qr-card { grid-row:1; background:none; padding:0 }
+    .qr-card img,.qr-card h2 { display:none }
+    .qr-card .button { min-height:48px; font-size:17px }
+    .poster-body { gap:22px }
+}

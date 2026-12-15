@@ -3,33 +3,61 @@
 <head th:replace="~{fragments/layout :: head(${activity.title()})}"></head>
 <body class="public-page">
 <header th:replace="~{fragments/layout :: public-header}"></header>
-<main class="shell shell-public poster">
-    <div th:replace="~{fragments/activity :: hero(${activity}, ${status})}"></div>
-    <div class="poster-body">
-        <section class="poster-main" aria-labelledby="details-heading">
-            <h2 id="details-heading">活动信息</h2>
-            <div th:replace="~{fragments/activity :: details(${activity})}"></div>
-            <h2>活动简介</h2>
-            <p class="activity-description" th:text="${activity.description()}"></p>
-            <section class="form-stack poster-materials" th:if="${activity.liveUrl() != null or activity.attachmentName() != null}">
-                <h2>活动材料</h2>
-                <div class="page-actions">
-                    <a class="button button-secondary" th:if="${activity.liveUrl() != null}"
-                       th:href="${activity.liveUrl()}" rel="noreferrer">打开直播链接</a>
-                    <a class="button button-secondary" th:if="${activity.attachmentName() != null}"
-                       th:href="@{/activities/{id}/attachment(id=${activity.publicId()})}"
-                       th:text="|下载 ${activity.attachmentName()}|">下载附件</a>
+<main class="shell shell-public">
+    <article class="poster" th:fragment="poster(preview)" th:with="preview=${preview ?: false}, left=${activity.capacity() - activity.registrationCount()}">
+        <div class="poster-top">
+            <img class="poster-cover" alt="活动封面" th:if="${inlineCover != null}" th:src="${inlineCover}">
+            <img class="poster-cover" alt="活动封面" th:if="${inlineCover == null and !activity.hasCover()}"
+                 th:src="@{/assets/covers/{type}.svg(type=${activity.typeId()})}">
+            <img class="poster-cover" alt="活动封面" th:if="${inlineCover == null and activity.hasCover()}"
+                 th:src="${preview} ? @{/admin/activities/{id}/cover(id=${savedId})} : @{/activities/{id}/cover(id=${activity.publicId()})}">
+            <div class="poster-heading">
+                <div class="poster-tags">
+                    <span th:text="${activity.typeName()}"></span>
+                    <span class="status" th:if="${preview}">预览</span>
+                    <span class="status" th:unless="${preview}" th:classappend="${status.name() == 'OPEN'} ? 'status-open'"
+                          th:text="${status.label()}"></span>
+                    <span class="status" th:if="${left <= 0}">已满员</span>
                 </div>
+                <h1 th:text="${activity.title()}"></h1>
+                <div class="progress-line">
+                    <span th:text="|已报名 ${activity.registrationCount()} / ${activity.capacity()}|"></span>
+                    <strong th:text="|剩余 ${left > 0 ? left : 0} 个名额|"></strong>
+                </div>
+                <progress aria-label="报名进度" th:value="${activity.registrationCount()}" th:max="${activity.capacity()}"></progress>
+            </div>
+        </div>
+        <div class="poster-body">
+            <section class="poster-main">
+                <h2>活动信息</h2>
+                <dl th:replace="~{fragments/activity :: details(${activity})}"></dl>
+                <h2>活动简介</h2>
+                <p class="activity-description" th:text="${activity.description()}"></p>
+                <section class="form-stack poster-materials" th:if="${activity.liveUrl() != null or activity.attachmentName() != null}">
+                    <h2>活动材料</h2>
+                    <div th:if="${preview}">
+                        <p class="activity-description" th:if="${activity.liveUrl() != null}" th:text="|直播链接　${activity.liveUrl()}|"></p>
+                        <p class="activity-description" th:if="${activity.attachmentName() != null}" th:text="|附件　${activity.attachmentName()}|"></p>
+                    </div>
+                    <div class="page-actions" th:unless="${preview}">
+                        <a class="button button-secondary" th:if="${activity.liveUrl() != null}"
+                           th:href="${activity.liveUrl()}" rel="noreferrer">打开直播链接</a>
+                        <a class="button button-secondary" th:if="${activity.attachmentName() != null}"
+                           th:href="@{/activities/{id}/attachment(id=${activity.publicId()})}"
+                           th:text="|下载 ${activity.attachmentName()}|">下载附件</a>
+                    </div>
+                </section>
             </section>
-        </section>
-        <aside class="qr-card" aria-labelledby="registration-heading">
-            <h2 id="registration-heading">报名入口</h2>
-            <p class="notice warning" th:if="${@publicAddress.localOnly()}">此码仅限本机预览。手机扫码前，请联系活动管理员在系统设置中调整公开访问地址。</p>
-            <img th:src="@{/activities/{id}/registration-qr.png(id=${activity.publicId()})}"
-                 width="320" height="320" alt="扫描进入本场活动的报名入口">
-            <a class="button button-primary" th:href="@{/registration/{id}(id=${activity.publicId()})}">打开报名入口</a>
-        </aside>
-    </div>
+            <aside class="qr-card" th:unless="${preview}" th:with="open=${status.name() == 'OPEN' and left > 0}">
+                <h2>报名入口</h2>
+                <img th:src="@{/activities/{id}/registration-qr.png(id=${activity.publicId()})}"
+                     width="320" height="320" alt="扫描进入本场活动的报名入口">
+                <a class="button button-primary" th:href="@{/registration/{id}(id=${activity.publicId()})}"
+                   th:text="${open ? '立即报名' : '查看报名状态'}"></a>
+                <p class="notice warning" th:if="${@publicAddress.localOnly()}">此码仅限本机预览。手机扫码前，请联系活动管理员在系统设置中调整公开访问地址。</p>
+            </aside>
+        </div>
+    </article>
 </main>
 </body>
 </html>

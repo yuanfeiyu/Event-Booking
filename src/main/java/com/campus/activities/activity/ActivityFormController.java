@@ -67,13 +67,14 @@ class ActivityFormController {
         model.addAttribute("savedId", editingId);
         model.addAttribute("activity", new Preview(form.title(), form.typeId(), type, form.description(), form.venue(),
                 form.startsAt(), form.endsAt(), form.registrationDeadline(), form.capacity(), materials.liveUrlToStore(),
-                file, previous != null && previous.hasCover() && !materials.removeCover()));
+                file, previous == null ? 0 : previous.registrationCount(),
+                previous != null && previous.hasCover() && !materials.removeCover()));
         return "admin/preview";
     }
 
     record Preview(String title, long typeId, String typeName, String description, String venue,
             LocalDateTime startsAt, LocalDateTime endsAt, LocalDateTime registrationDeadline,
-            int capacity, String liveUrl, String attachmentName, boolean hasCover) {}
+            int capacity, String liveUrl, String attachmentName, long registrationCount, boolean hasCover) {}
 
     @PostMapping("/admin/activities")
     String create(

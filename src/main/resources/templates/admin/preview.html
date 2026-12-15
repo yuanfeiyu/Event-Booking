@@ -5,19 +5,7 @@
 <header th:replace="~{fragments/layout :: public-header}"></header>
 <main class="shell shell-public workspace">
     <p class="notice warning">海报预览 · 仅管理员可见，未开放报名</p>
-    <article class="poster">
-        <img class="poster-cover" alt="活动封面" th:if="${inlineCover != null}" th:src="${inlineCover}">
-        <img class="poster-cover" alt="活动封面" th:unless="${inlineCover != null}"
-             th:src="${activity.hasCover()} ? @{/admin/activities/{id}/cover(id=${savedId})} : @{/assets/covers/{type}.svg(type=${activity.typeId()})}">
-        <div class="participation-content">
-            <span class="status" th:text="${activity.typeName()}"></span>
-            <h1 th:text="${activity.title()}"></h1>
-            <dl th:replace="~{fragments/activity :: details(${activity})}"></dl>
-            <h2>活动简介</h2><p class="activity-description" th:text="${activity.description()}"></p>
-            <p class="activity-description" th:if="${activity.liveUrl() != null}" th:text="|直播链接　${activity.liveUrl()}|"></p>
-            <p class="activity-description" th:if="${activity.attachmentName() != null}" th:text="|附件　${activity.attachmentName()}|"></p>
-        </div>
-    </article>
+    <article th:replace="~{public/poster :: poster(true)}"></article>
 </main>
 </body>
 </html>

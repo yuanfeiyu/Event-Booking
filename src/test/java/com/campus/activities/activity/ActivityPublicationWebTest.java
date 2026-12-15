@@ -102,6 +102,9 @@ class ActivityPublicationWebTest extends ActivityWebTestSupport {
                 .andExpect(content().string(containsString("课程收获与实践经验分享")))
                 .andExpect(content().string(containsString("图书馆报告厅")))
                 .andExpect(content().string(containsString("14:00")))
+                .andExpect(content().string(containsString("/assets/covers/1.svg")))
+                .andExpect(content().string(containsString("剩余 30 个名额")))
+                .andExpect(content().string(containsString("立即报名")))
                 .andExpect(content().string(containsString("registration-qr.png")))
                 .andExpect(content().string(not(containsString("/admin/activities"))));
 
