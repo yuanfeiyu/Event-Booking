@@ -57,7 +57,9 @@ class ActivityAdminController {
             errors.rejectValue("toDate", "reversedDates", "结束日期不能早于开始日期");
         }
 
-        model.addAttribute("items", errors.hasErrors() ? List.of() : activityList.find(filter));
+        var page = errors.hasErrors() ? new ActivityListQuery.Page(List.of(), 1, 1, 0) : activityList.find(filter);
+        model.addAttribute("page", page);
+        model.addAttribute("items", page.items());
         model.addAttribute("types", types);
         model.addAttribute("statuses", Activity.Status.values());
         model.addAttribute("filterInvalid", errors.hasErrors());
@@ -70,7 +72,9 @@ class ActivityAdminController {
         Activity activity = activities.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("activity", activity);
         model.addAttribute("canSharePoster", activity.canSharePosterAt(CampusTime.now(clock)));
-        model.addAttribute("registrations", roster.list(id));
+        var registrations = roster.list(id);
+        model.addAttribute("registrations", registrations);
+        model.addAttribute("checkedIn", registrations.stream().filter(row -> row.checkedInAt() != null).count());
         return "admin/activity-details";
     }
 

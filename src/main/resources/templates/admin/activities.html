@@ -13,6 +13,9 @@
     <p th:replace="~{fragments/activity :: address-warning}"></p>
     <form class="panel activity-filters" th:action="@{/admin/activities}" th:object="${filter}" method="get" aria-label="筛选活动">
         <div class="filter-fields">
+            <label class="field"><span>活动名称</span>
+                <input th:field="*{title}" placeholder="搜索活动名称" maxlength="120">
+            </label>
             <label class="field">
                 <span>状态</span>
                 <select th:field="*{status}" th:errorclass="invalid">
@@ -41,9 +44,16 @@
             </label>
         </div>
         <div class="page-actions">
-            <button type="submit" class="button button-primary">筛选</button>
+            <select th:field="*{sort}" aria-label="排序字段">
+                <option value="start">举办时间</option><option value="published">发布时间</option><option value="registrations">报名人数</option>
+            </select>
+            <select th:field="*{direction}" aria-label="排序方向">
+                <option value="desc">降序</option><option value="asc">升序</option>
+            </select>
+            <button type="submit" class="button button-primary">查询</button>
             <a class="button button-secondary" th:href="@{/admin/activities}">清除筛选</a>
         </div>
+        <small class="field-error" th:errors="*{page}"></small>
     </form>
     <section class="panel empty-state" th:if="${!filterInvalid and items.isEmpty() and filtered}">
         <h2>没有符合筛选条件的活动</h2>
@@ -53,7 +63,7 @@
         <p>创建活动草稿，准备好后即可发布海报。</p>
         <a class="button button-secondary" th:href="@{/admin/activities/new}">创建第一场活动</a>
     </section>
-    <section class="panel table-scroll" th:unless="${items.isEmpty()}" aria-label="活动列表">
+    <section class="panel table-scroll event-list" th:unless="${items.isEmpty()}" aria-label="活动列表">
         <table>
             <thead>
             <tr><th scope="col">活动</th><th scope="col">举办时间（北京时间）</th><th scope="col">状态</th><th scope="col">已报名人数</th><th scope="col">发布时间（北京时间）</th><th scope="col">操作</th></tr>
@@ -61,29 +71,50 @@
             <tbody>
             <tr th:each="item : ${items}" th:with="activity=${item.activity()}">
                 <td class="activity-cell">
+                    <img class="thumb" width="80" height="48" alt="" th:src="@{/assets/covers/{type}.svg(type=${activity.typeId()})}">
                     <strong><a th:href="@{/admin/activities/{id}(id=${activity.id()})}" th:text="${activity.title()}"></a></strong>
                     <span th:text="|${activity.typeName()} · ${activity.venue()}|"></span>
                 </td>
-                <td class="nowrap">
+                <td data-label="举办时间" class="nowrap">
                     <span th:text="${#temporals.format(activity.startsAt(), 'yyyy年MM月dd日')}"></span>
                     <span class="muted display-block" th:text="|${#temporals.format(activity.startsAt(), 'HH:mm')} – ${#temporals.format(activity.endsAt(), 'yyyy年MM月dd日 HH:mm')}|"></span>
                 </td>
                 <td><span class="status" th:classappend="${item.status().name() == 'OPEN'} ? 'status-open'" th:text="${item.status().label()}"></span></td>
-                <td class="nowrap" th:text="|${activity.registrationCount()} / ${activity.capacity()}|"></td>
-                <td class="nowrap muted" th:text="${activity.publishedAt() == null ? '—' : #temporals.format(activity.publishedAt(), 'yyyy年MM月dd日 HH:mm')}"></td>
-                <td class="nowrap">
-                    <form th:if="${item.canPublish()}" th:action="@{/admin/activities/{id}/publish(id=${activity.id()})}" method="post">
-                        <button class="button button-small button-secondary" type="submit">发布海报</button>
-                    </form>
-                    <a th:if="${activity.publishedAt() != null}" class="button button-small button-secondary"
-                       th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
-                    <button th:replace="~{fragments/activity :: copy-poster(${item.canSharePoster()})}"></button>
-                    <span class="muted" th:if="${activity.publishedAt() == null and !item.canPublish()}">报名截止已过</span>
+                <td data-label="报名人数" class="nowrap" th:text="|${activity.registrationCount()} / ${activity.capacity()}|"></td>
+                <td data-label="发布时间" class="nowrap muted" th:text="${activity.publishedAt() == null ? '—' : #temporals.format(activity.publishedAt(), 'yyyy年MM月dd日 HH:mm')}"></td>
+                <td class="row-actions">
+                    <div class="page-actions">
+                        <a th:if="${item.status().name() == 'DRAFT'}" th:href="@{/admin/activities/{id}/edit(id=${activity.id()})}">编辑</a>
+                        <form th:if="${item.canPublish()}" th:action="@{/admin/activities/{id}/publish(id=${activity.id()})}" method="post">
+                            <button class="button button-small button-primary" type="submit">发布海报</button>
+                        </form>
+                        <span class="muted" th:if="${activity.publishedAt() == null and !item.canPublish()}">报名截止已过</span>
+                        <a th:if="${activity.publishedAt() != null}" th:href="@{/admin/activities/{id}(id=${activity.id()})}">查看</a>
+                        <a th:if="${item.status().name() == 'OPEN'}" th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
+                        <a th:if="${item.status().name() == 'CLOSED'}" th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">签到</a>
+                        <a th:if="${item.status().name() == 'ENDED'}" th:href="@{/admin/activities/{id}#activity-summary(id=${activity.id()})}">统计</a>
+                    </div>
+                    <details>
+                        <summary>更多</summary>
+                        <a th:if="${activity.publishedAt() == null}" th:href="@{/admin/activities/{id}/preview(id=${activity.id()})}">预览海报</a>
+                        <a th:if="${activity.publishedAt() != null}" th:href="@{/admin/activities/{id}/edit(id=${activity.id()})}">编辑</a>
+                        <a th:if="${activity.publishedAt() != null and item.status().name() != 'OPEN'}" th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
+                        <button th:replace="~{fragments/activity :: copy-poster(${item.canSharePoster()})}"></button>
+                        <a th:if="${item.status().name() == 'OPEN'}" th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">签到</a>
+                        <a class="field-error" th:href="@{/admin/activities/{id}/delete(id=${activity.id()})}">删除</a>
+                    </details>
                 </td>
             </tr>
             </tbody>
         </table>
     </section>
+    <nav class="pagination" aria-label="活动翻页" th:unless="${items.isEmpty()}">
+        <span th:text="|共 ${page.total()} 场 · 第 ${page.number()} / ${page.pages()} 页|"></span>
+        <a th:if="${page.number() > 1}" class="button button-secondary"
+           th:href="@{/admin/activities(title=${filter.title()},status=${filter.status()},typeId=${filter.typeId()},fromDate=${filter.fromDate()},toDate=${filter.toDate()},sort=${filter.sort()},direction=${filter.direction()},page=${page.number() - 1})}">上一页</a>
+        <a th:if="${page.number() < page.pages()}" class="button button-secondary"
+           th:href="@{/admin/activities(title=${filter.title()},status=${filter.status()},typeId=${filter.typeId()},fromDate=${filter.fromDate()},toDate=${filter.toDate()},sort=${filter.sort()},direction=${filter.direction()},page=${page.number() + 1})}">下一页</a>
+    </nav>
 </main>
 <script th:src="@{/assets/copy-poster.js}"></script>
 </body>

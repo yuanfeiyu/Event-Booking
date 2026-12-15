@@ -22,6 +22,13 @@
     <th:block th:if="${canSharePoster}">
         <p th:replace="~{fragments/activity :: address-warning}"></p>
     </th:block>
+    <section class="panel picker-row" id="activity-summary">
+        <strong>本场统计</strong>
+        <span th:text="|已报名 ${registrations.size()} 人|"></span>
+        <span th:text="|已签到 ${checkedIn} 人|"></span>
+        <span th:text="|未签到 ${registrations.size() - checkedIn} 人|"></span>
+        <span th:text="${registrations.isEmpty() ? '单场到场率 —' : '单场到场率 ' + #numbers.formatDecimal(100.0 * checkedIn / registrations.size(), 1, 2) + '%'}"></span>
+    </section>
     <section aria-labelledby="registration-list-heading">
         <div class="page-heading">
             <h2 id="registration-list-heading">报名名单</h2>

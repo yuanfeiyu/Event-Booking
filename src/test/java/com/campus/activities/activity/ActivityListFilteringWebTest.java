@@ -138,6 +138,25 @@ class ActivityListFilteringWebTest {
         assertThat(list(get(LIST).param("typeId", "99999"))).contains("请选择有效的活动类型");
     }
 
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void nameAndDatesNarrowResultsBeforeSortingAndPaging() throws Exception {
+        String prefix = fixtureTitle("分页");
+        for (int i = 1; i <= 11; i++) {
+            LocalDateTime start = LocalDateTime.parse("2027-01-01T09:00").plusDays(i);
+            web.perform(post(LIST).with(user("admin").roles("ADMIN")).with(csrf())
+                    .param("title", prefix + "-" + i + "场").param("typeId", "1").param("description", "分页")
+                    .param("venue", "礼堂").param("capacity", "5").param("startsAt", start.toString())
+                    .param("endsAt", start.plusHours(1).toString()).param("registrationDeadline", start.toString()))
+                    .andExpect(redirectedUrl(LIST));
+        }
+        String first = list(get(LIST).param("title", prefix).param("status", "DRAFT").param("typeId", "1")
+                .param("fromDate", "2027-01-02").param("toDate", "2027-01-12"));
+        assertThat(first).containsSubsequence(prefix + "-11场", prefix + "-2场").doesNotContain(prefix + "-1场");
+        assertThat(list(get(LIST).param("title", prefix).param("page", "2")))
+                .contains(prefix + "-1场").doesNotContain(prefix + "-2场");
+    }
+
     private void assertStatusFilter(String status, String title, String label, String... excluded) throws Exception {
         String filtered = list(get(LIST).param("status", status));
         assertThat(activityRow(filtered, title)).contains(label);
