@@ -1,9 +1,14 @@
 package com.campus.activities.activity;
 
+import java.time.Clock;
 import java.util.List;
 
-import com.campus.activities.settings.PublicAddressService;
+import com.campus.activities.CampusTime;
+import com.campus.activities.settings.PublicAddress;
+
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -23,15 +28,17 @@ class ActivityAdminController {
     private final ActivityManagementService management;
     private final ActivityRosterQuery roster;
     private final ActivityListQuery activityList;
-    private final PublicAddressService addresses;
+    private final PublicAddress publicAddress;
+    private final Clock clock;
 
     ActivityAdminController(ActivityRepository activities, ActivityManagementService management,
-            ActivityRosterQuery roster, ActivityListQuery activityList, PublicAddressService addresses) {
+            ActivityRosterQuery roster, ActivityListQuery activityList, PublicAddress publicAddress, Clock clock) {
         this.activities = activities;
         this.management = management;
         this.roster = roster;
         this.activityList = activityList;
-        this.addresses = addresses;
+        this.publicAddress = publicAddress;
+        this.clock = clock;
     }
 
     @GetMapping("/admin/activities")
@@ -47,18 +54,28 @@ class ActivityAdminController {
         model.addAttribute("statuses", Activity.Status.values());
         model.addAttribute("filterInvalid", errors.hasErrors());
         model.addAttribute("filtered", filter.hasCriteria());
-        model.addAttribute("publicAddress", addresses.current());
         return "admin/activities";
     }
 
     @GetMapping("/admin/activities/{id}")
     String details(@PathVariable long id, Model model) {
-        model.addAttribute("activity", activities.find(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        Activity activity = activities.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("activity", activity);
+        model.addAttribute("canSharePoster", activity.canSharePosterAt(CampusTime.now(clock)));
         model.addAttribute("registrations", roster.list(id));
-        model.addAttribute("publicAddress", addresses.current());
         return "admin/activity-details";
     }
+
+    @GetMapping("/admin/activities/{id}/poster-link")
+    ResponseEntity<PosterLink> posterLink(@PathVariable long id) {
+        Activity activity = activities.find(id)
+                .filter(item -> item.canSharePosterAt(CampusTime.now(clock)))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new PosterLink(publicAddress.link("activities", activity.publicId()), publicAddress.localOnly()));
+    }
+
+    record PosterLink(String url, boolean localOnly) {}
 
     @GetMapping("/admin/activities/{id}/delete")
     String confirmDeletion(@PathVariable long id, Model model) {

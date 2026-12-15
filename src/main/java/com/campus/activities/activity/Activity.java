@@ -34,6 +34,10 @@ public record Activity(
         return publishedAt == null && time.isBefore(registrationDeadline);
     }
 
+    boolean canSharePosterAt(LocalDateTime time) {
+        return !deleted && publishedAt != null && time.isBefore(endsAt);
+    }
+
     public enum Status {
         DRAFT("未发布"),
         OPEN("报名中"),

@@ -12,8 +12,8 @@
     <div class="shell header-content">
         <a class="wordmark" th:href="@{/admin/activities}"><span class="wordmark-symbol" aria-hidden="true">校</span>校园活动</a>
         <div class="admin-navigation">
-            <a th:class="${address == null} ? 'current'" th:href="@{/admin/activities}">活动管理</a>
-            <a th:class="${address != null} ? 'current'" th:href="@{/admin/settings}">系统设置</a>
+            <a th:class="${activeSection != 'settings'} ? 'current'" th:href="@{/admin/activities}">活动管理</a>
+            <a th:class="${activeSection == 'settings'} ? 'current'" th:href="@{/admin/settings}">系统设置</a>
             <form th:action="@{/logout}" method="post">
                 <button class="text-button" type="submit">退出登录</button>
             </form>

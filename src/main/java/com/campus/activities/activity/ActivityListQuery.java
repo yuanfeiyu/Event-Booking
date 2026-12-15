@@ -22,10 +22,11 @@ class ActivityListQuery {
     List<Entry> find(ActivityListFilter filter) {
         LocalDateTime now = CampusTime.now(clock);
         return activities.list().stream()
-                .map(activity -> new Entry(activity, activity.statusAt(now), activity.canPublishAt(now)))
+                .map(activity -> new Entry(activity, activity.statusAt(now), activity.canPublishAt(now),
+                        activity.canSharePosterAt(now)))
                 .filter(item -> filter.matches(item.activity(), item.status()))
                 .toList();
     }
 
-    record Entry(Activity activity, Activity.Status status, boolean canPublish) {}
+    record Entry(Activity activity, Activity.Status status, boolean canPublish, boolean canSharePoster) {}
 }

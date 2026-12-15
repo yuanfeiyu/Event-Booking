@@ -12,20 +12,22 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 class SettingsController {
 
     private final PublicAddressService addresses;
+    private final PublicAddress current;
     private final String runtime;
 
-    SettingsController(PublicAddressService addresses, Environment environment) {
+    SettingsController(PublicAddressService addresses, PublicAddress current, Environment environment) {
         this.addresses = addresses;
+        this.current = current;
         this.runtime = environment.matchesProfiles("docker-demo") ? "Docker 演示环境" : "本地运行";
     }
 
     @GetMapping("/admin/settings")
     String settings(Model model) {
-        var address = addresses.current();
+        model.addAttribute("activeSection", "settings");
         model.addAttribute("runtime", runtime);
-        model.addAttribute("address", address);
+        model.addAttribute("address", current);
         if (!model.containsAttribute("input")) {
-            model.addAttribute("input", address.fixed());
+            model.addAttribute("input", current.fixed());
         }
         return "admin/settings";
     }
@@ -33,7 +35,7 @@ class SettingsController {
     @PostMapping("/admin/settings")
     String specify(@RequestParam String address, Model model, RedirectAttributes redirect) {
         try {
-            addresses.specify(address);
+            addresses.specify(address, current.browser());
         } catch (IllegalArgumentException ex) {
             model.addAttribute("input", address);
             model.addAttribute("error", "请填写有效的 IPv4 或完整的 HTTP、HTTPS 地址，只保留协议、主机和端口。");

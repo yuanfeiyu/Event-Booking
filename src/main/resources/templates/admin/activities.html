@@ -77,7 +77,7 @@
                     </form>
                     <a th:if="${activity.publishedAt() != null}" class="button button-small button-secondary"
                        th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
-                    <button th:replace="~{fragments/activity :: copy-poster}"></button>
+                    <button th:replace="~{fragments/activity :: copy-poster(${item.canSharePoster()})}"></button>
                     <span class="muted" th:if="${activity.publishedAt() == null and !item.canPublish()}">报名截止已过</span>
                 </td>
             </tr>

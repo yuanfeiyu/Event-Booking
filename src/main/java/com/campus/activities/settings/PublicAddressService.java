@@ -6,11 +6,10 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.stereotype.Service;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @Service
 @DependsOnDatabaseInitialization
-public class PublicAddressService {
+class PublicAddressService {
 
     private final PublicAddressRepository addresses;
     private final String initialAddress;
@@ -27,14 +26,9 @@ public class PublicAddressService {
         }
     }
 
-    public PublicAddress current() {
-        return new PublicAddress(browserAddress(), addresses.fixedOrigin());
-    }
-
-    void specify(String input) {
+    void specify(String input, URI browser) {
         String value = input.strip();
         if (value.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) {
-            URI browser = browserAddress();
             value = browser.getScheme() + "://" + value + (browser.getPort() == -1 ? "" : ":" + browser.getPort());
         }
         addresses.save(origin(value));
@@ -42,10 +36,6 @@ public class PublicAddressService {
 
     void follow() {
         addresses.save(null);
-    }
-
-    private static URI browserAddress() {
-        return ServletUriComponentsBuilder.fromCurrentContextPath().build().toUri();
     }
 
     private static URI origin(String value) {

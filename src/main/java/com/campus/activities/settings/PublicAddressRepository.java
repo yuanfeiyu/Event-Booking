@@ -2,6 +2,7 @@ package com.campus.activities.settings;
 
 import java.net.URI;
 import java.sql.Types;
+import java.util.Objects;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -25,7 +26,7 @@ class PublicAddressRepository {
                 INSERT INTO public_address_settings (id, fixed_origin) VALUES (1, :origin)
                 ON DUPLICATE KEY UPDATE id = 1
                 """)
-                .param("origin", fixedOrigin == null ? null : fixedOrigin.toString(), Types.VARCHAR)
+                .param("origin", Objects.toString(fixedOrigin, null), Types.VARCHAR)
                 .update();
     }
 
@@ -36,7 +37,7 @@ class PublicAddressRepository {
 
     void save(URI fixedOrigin) {
         database.sql("UPDATE public_address_settings SET fixed_origin = :origin WHERE id = 1")
-                .param("origin", fixedOrigin == null ? null : fixedOrigin.toString(), Types.VARCHAR)
+                .param("origin", Objects.toString(fixedOrigin, null), Types.VARCHAR)
                 .update();
     }
 }

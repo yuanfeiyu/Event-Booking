@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <body>
-<p th:fragment="address-warning" th:if="${publicAddress.localOnly()}" class="notice warning" role="status">
+<p th:fragment="address-warning" th:if="${@publicAddress.localOnly()}" class="notice warning" role="status">
     分享链接和二维码仅限本机预览。手机扫码前，请在<a th:href="@{/admin/settings}">系统设置</a>中确认公开访问地址。
 </p>
-<button th:fragment="copy-poster" th:if="${activity.publishedAt() != null and !activity.deleted()}"
+<button th:fragment="copy-poster(available)" th:if="${available}"
         class="button button-secondary button-small" type="button" aria-live="polite"
-        th:data-poster-url="${publicAddress.link('activities', activity.publicId())}">复制海报链接</button>
+        th:data-poster-link="@{/admin/activities/{id}/poster-link(id=${activity.id()})}">复制海报链接</button>
 <div class="poster-hero" th:fragment="hero(activity, status)">
     <div class="poster-tags">
         <span class="poster-type" th:text="${activity.typeName()}"></span>

@@ -4,7 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Map;
 
-import com.campus.activities.settings.PublicAddressService;
+import com.campus.activities.settings.PublicAddress;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.WriterException;
@@ -21,14 +21,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class ActivityQrCodes {
 
-    private final PublicAddressService addresses;
+    private final PublicAddress publicAddress;
 
-    ActivityQrCodes(PublicAddressService addresses) {
-        this.addresses = addresses;
+    ActivityQrCodes(PublicAddress publicAddress) {
+        this.publicAddress = publicAddress;
     }
 
     public ResponseEntity<byte[]> image(String route, String publicId) throws IOException, WriterException {
-        String address = addresses.current().link(route, publicId);
+        String address = publicAddress.link(route, publicId);
         var matrix = new QRCodeWriter().encode(address, BarcodeFormat.QR_CODE, 320, 320,
                 Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M));
         var image = new ByteArrayOutputStream();
