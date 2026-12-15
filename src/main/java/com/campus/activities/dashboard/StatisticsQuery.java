@@ -1,11 +1,12 @@
 package com.campus.activities.dashboard;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-import com.campus.activities.AttendanceRate;
+import com.campus.activities.AttendanceSummary;
 import com.campus.activities.CampusTime;
 import com.campus.activities.dashboard.DashboardQuery.Event;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -29,7 +30,7 @@ class StatisticsQuery {
         var now = CampusTime.now(clock);
         var events = dashboard.events(now, range);
         var published = events.stream().filter(Event::published).toList();
-        var ended = published.stream().filter(event -> !event.end().isAfter(now)).toList();
+        var ended = DashboardQuery.ended(events, now);
         var trend = daily(range);
         var popular = published.stream().sorted(Comparator.comparingLong(Event::registered).reversed()
                 .thenComparing(Event::start, Comparator.reverseOrder()).thenComparingLong(Event::id))
@@ -37,8 +38,8 @@ class StatisticsQuery {
         var recent = ended.reversed().stream().limit(10).map(Comparison::of).toList();
         return new Report(events.size(), published.size(), published.stream().filter(Event::open).count(),
                 trend.stream().mapToLong(Day::registrations).sum(), trend.stream().mapToLong(Day::attendances).sum(),
-                ended.stream().mapToLong(Event::registered).sum(), ended.stream().mapToLong(Event::attended).sum(),
-                trend, DashboardQuery.types(published), colleges(range), popular, recent);
+                DashboardQuery.summary(ended),
+                trend, DashboardQuery.types(events), colleges(range), popular, recent);
     }
 
     private List<Day> daily(StatisticsRange range) {
@@ -73,18 +74,15 @@ class StatisticsQuery {
 
     record Day(String date, long registrations, long attendances) {}
     record College(String name, long value) {}
-    record Comparison(String title, String date, long registered, long attended, String rate) {
+    record Comparison(String title, String date, long registered, long attended, BigDecimal percentage, String rate) {
         static Comparison of(Event event) {
+            var summary = new AttendanceSummary(event.registered(), event.attended());
             return new Comparison(event.title(), event.start().toLocalDate().toString(), event.registered(),
-                    event.attended(), AttendanceRate.format(event.attended(), event.registered()));
+                    event.attended(), summary.percentage(), summary.rate());
         }
     }
 
     record Report(int total, int published, long open, long registrations, long attendances,
-            long endedRegistrations, long endedAttendances, List<Day> trend, Map<String, Long> types,
-            List<College> colleges, List<Comparison> popular, List<Comparison> recent) {
-        public String rate() {
-            return AttendanceRate.format(endedAttendances, endedRegistrations);
-        }
-    }
+            AttendanceSummary ended, List<Day> trend, Map<String, Long> types,
+            List<College> colleges, List<Comparison> popular, List<Comparison> recent) {}
 }

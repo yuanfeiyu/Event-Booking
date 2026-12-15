@@ -19,6 +19,7 @@
             tooltip: {trigger: 'axis', confine: true, ...options.tooltip, renderMode: 'richText'}
         });
         new ResizeObserver(() => chart.resize()).observe(node);
+        return chart;
     }
 
     function trend() {
@@ -35,24 +36,39 @@
                 if (first <= value && value <= last) days.add(value);
             }
         }
-        if (last - first <= 366 * day) {
-            for (let date = first; date <= last; date += day) days.add(date);
-        }
         const dates = Array.from(days).sort((a, b) => a - b);
         const iso = t => new Date(t).toISOString().slice(0, 10);
         const single = first === last;
-        render('daily', rows, {
+        const chart = render('daily', rows, {
             grid: {...grid, top: 50, right: 22}, legend: {top: 0, icon: 'circle'},
-            tooltip: {formatter: points => [iso(points[0].value[0]),
-                ...points.map(p => p.marker + p.seriesName + '  ' + p.value[1])].join('\n')},
+            tooltip: {show: false},
+            dataZoom: last - first > 180 * day ? [{type: 'inside', filterMode: 'none', minValueSpan: day}] : [],
             xAxis: {type: 'time', min: single ? first - day : first, max: single ? last + day : last,
-                minInterval: day, splitNumber: 5, axisLabel: {hideOverlap: true, formatter: t => single && t !== first ? '' : iso(t).slice(5)}},
+                minInterval: day, splitNumber: 5, axisLabel: {hideOverlap: true, formatter: t => single && t !== first ? '' : last - first > 366 * day ? iso(t) : iso(t).slice(5)}},
             yAxis: valueAxis,
             series: ['registrations', 'attendances'].map((key, index) => ({
                 name: index ? '签到人次' : '报名人次', type: 'line', symbolSize: 7, lineStyle: {width: 3},
                 data: dates.map(date => [date, counts.get(date)?.[key] ?? 0])
             }))
         });
+        // Axis tooltips snap to the nearest recorded point. Map pixels to days even inside long zero intervals.
+        const tip = document.createElement('div');
+        tip.className = 'daily-tip';
+        tip.hidden = true;
+        chart.getDom().appendChild(tip);
+        chart.getZr().on('mousemove', ({offsetX: x, offsetY: y}) => {
+            tip.hidden = !chart.containPixel({gridIndex: 0}, [x, y]);
+            if (tip.hidden) return;
+            const instant = chart.convertFromPixel({xAxisIndex: 0}, x);
+            const date = single ? first : Math.round(instant / day) * day;
+            const row = counts.get(date);
+            tip.textContent = iso(date) + '\n报名人次  ' + (row?.registrations ?? 0) +
+                    '\n签到人次  ' + (row?.attendances ?? 0);
+            tip.style.left = (x + tip.offsetWidth + 12 < chart.getWidth() ? x + 12 : x - tip.offsetWidth - 12) + 'px';
+            tip.style.top = Math.min(y, chart.getHeight() - tip.offsetHeight) + 'px';
+        });
+        chart.getZr().on('globalout', () => { tip.hidden = true; });
+        chart.on('datazoom', () => { tip.hidden = true; });
     }
 
     function distribution() {
@@ -98,7 +114,7 @@
             yAxis: {...valueAxis, max: 100, axisLabel: {formatter: '{value}%'}},
             series: [{type: 'bar', barMaxWidth: 50, itemStyle: {borderRadius: [6,6,0,0]},
                 label: {show: true, position: 'top', formatter: p => rows[p.dataIndex].rate},
-                data: rows.map(item => item.registered ? parseFloat(item.rate) : 0)}],
+                data: rows.map(item => item.percentage ?? 0)}],
             media: [{query: {maxWidth: 680}, option: {
                 xAxis: {axisLabel: {rotate: 65, width: 68}},
                 series: [{label: {rotate: 90, align: 'left', verticalAlign: 'middle', position: 'top', fontSize: 10}}],

@@ -43,8 +43,8 @@
             </div>
             <div class="panel metric">
                 <svg th:replace="~{fragments/layout :: icon('statistics')}"></svg>
-                <span>总体到场率</span><strong th:text="${report.rate()}"></strong>
-                <small th:text="|已结束活动 · ${report.endedAttendances()} / ${report.endedRegistrations()}|"></small>
+                <span>总体到场率</span><strong th:text="${report.ended().rate()}"></strong>
+                <small th:text="|已结束活动 · ${report.ended().attended()} / ${report.ended().registered()}|"></small>
             </div>
         </div>
         <div class="charts report-charts">

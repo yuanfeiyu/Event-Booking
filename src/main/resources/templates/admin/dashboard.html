@@ -27,8 +27,8 @@
         </div>
         <div class="panel metric">
             <svg th:replace="~{fragments/layout :: icon('statistics')}"></svg>
-            <span>总体到场率</span><strong th:text="${overview.rate()}"></strong>
-            <small th:text="|已结束活动 · ${overview.endedAttendances()} / ${overview.endedRegistrations()}|"></small>
+            <span>总体到场率</span><strong th:text="${overview.ended().rate()}"></strong>
+            <small th:text="|已结束活动 · ${overview.ended().attended()} / ${overview.ended().registered()}|"></small>
         </div>
     </div>
     <div class="charts">

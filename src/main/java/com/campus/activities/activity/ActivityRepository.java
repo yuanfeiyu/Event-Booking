@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.campus.activities.AttendanceSummary;
 import com.campus.activities.activity.ActivityAccess.LockedActivity;
 
 import org.springframework.jdbc.core.RowMapper;
@@ -109,6 +110,22 @@ class ActivityRepository implements ActivityAccess {
                 + " AND " + NOT_DELETED)
                 .param("id", id)
                 .query(String.class)
+                .optional();
+    }
+
+    @Override
+    public Optional<PublishedAttendance> publishedAttendance(long id) {
+        return database.sql("""
+                SELECT a.title, a.public_id, a.starts_at, a.ends_at,
+                       COUNT(r.id) AS registered, COUNT(s.registration_id) AS attended
+                FROM activities a
+                LEFT JOIN activity_registrations r ON a.id = r.activity_id
+                LEFT JOIN activity_attendances s ON r.id = s.registration_id
+                WHERE a.id = :id AND\s""" + PUBLISHED + " AND " + NOT_DELETED + " GROUP BY a.id")
+                .param("id", id)
+                .query((row, n) -> new PublishedAttendance(row.getString("title"), row.getString("public_id"),
+                        row.getObject("starts_at", LocalDateTime.class), row.getObject("ends_at", LocalDateTime.class),
+                        new AttendanceSummary(row.getLong("registered"), row.getLong("attended"))))
                 .optional();
     }
 

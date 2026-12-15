@@ -43,9 +43,10 @@ class AttendanceScreenController {
         if (result.window() == AttendanceWindow.OPEN) {
             qr = Base64.getEncoder().encodeToString(codes.png(address.link("attendance", result.publicId())));
         }
+        var summary = result.summary();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new State(
-                result.title(), result.window(), result.remainingMs(), result.registered(), result.attended(),
-                result.absent(), result.rate(), qr, address.localOnly()));
+                result.title(), result.window(), result.remainingMs(), summary.registered(), summary.attended(),
+                summary.absent(), summary.rate(), qr, address.localOnly()));
     }
 
     private AttendanceScreenQuery.Snapshot requirePublished(long id) {

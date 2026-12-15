@@ -30,10 +30,17 @@
         timer = setTimeout(tick, Math.min(remaining, 1000));
     }
 
-    function show(data) {
+    function show(data, requestedAt) {
         clearTimeout(timer);
         const open = data.window === 'OPEN';
         const ended = data.window === 'ENDED';
+        // The server sampled time after this request started. Never extend the window by network latency.
+        deadline = requestedAt + data.remainingMs;
+        if (!ended && deadline <= performance.now()) {
+            clearScreen('正在更新签到状态…');
+            timer = setTimeout(refresh, 100);
+            return;
+        }
         el('message').hidden = true;
         el('live').hidden = false;
         for (const id of ['title', 'registered', 'attended', 'absent', 'rate']) text(id, data[id]);
@@ -52,7 +59,6 @@
         if (ended) {
             text('countdown', data.rate);
         } else {
-            deadline = performance.now() + data.remainingMs;
             tick();
         }
     }
@@ -75,6 +81,7 @@
         if (request || stopped) return;
         const controller = new AbortController();
         request = controller;
+        const requestedAt = performance.now();
         const timeout = setTimeout(() => controller.abort(), 4500);
         try {
             const response = await fetch(el('screen').dataset.source, {
@@ -86,7 +93,7 @@
             if (response.status === 404) return finish('活动不可用');
             if (!response.ok) throw new Error();
             const data = await response.json();
-            if (!controller.signal.aborted) show(data);
+            if (!controller.signal.aborted) show(data, requestedAt);
         } catch {
             lost();
         } finally {

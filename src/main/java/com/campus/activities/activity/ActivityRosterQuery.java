@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 
-import com.campus.activities.AttendanceRate;
+import com.campus.activities.AttendanceSummary;
 import com.campus.activities.MainlandMobile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -79,7 +79,7 @@ class ActivityRosterQuery {
             params.put("mobile", filter.mobile().strip());
         }
         var totals = database.sql("SELECT COUNT(*), COUNT(s.registration_id) " + source)
-                .params(params).query((row, n) -> new Summary(row.getLong(1), row.getLong(2))).single();
+                .params(params).query((row, n) -> new AttendanceSummary(row.getLong(1), row.getLong(2))).single();
         long count = totals.registered();
         if (filter.attended() != null) {
             source.append(filter.attended() ? " AND s.registration_id IS NOT NULL" : " AND s.registration_id IS NULL");
@@ -101,12 +101,7 @@ class ActivityRosterQuery {
 
     record College(long id, String name) {}
 
-    record Roster(List<Entry> entries, Summary summary, long count, long current, long pages) {}
-
-    record Summary(long registered, long attended) {
-        public long absent() { return registered - attended; }
-        public String rate() { return AttendanceRate.format(attended, registered); }
-    }
+    record Roster(List<Entry> entries, AttendanceSummary summary, long count, long current, long pages) {}
 
     record Entry(long id, long activityId, String title, String name, String maskedMobile, String collegeName,
             LocalDateTime registeredAt, LocalDateTime checkedInAt) {}

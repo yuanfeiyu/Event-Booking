@@ -323,7 +323,9 @@ progress::-webkit-progress-value { background:var(--primary) }
 .report-range nav a { color:var(--muted) }
 .report-range nav a[aria-current] { color:var(--primary); background:#eff6ff }
 #report > p { margin-bottom:12px; font-size:14px }
-.report-charts .chart { height:290px }
+.report-charts .chart { height:290px; position:relative }
+.daily-tip { position:absolute; white-space:pre; pointer-events:none; color:var(--ink); font-size:13px;
+    background:white; padding:10px 14px; border:1px solid var(--line); border-radius:8px; box-shadow:0 3px 12px #0f172a22 }
 .report-charts .chart:has(canvas) { display:block }
 @media(max-width:1050px) {
     .report-charts { grid-template-columns:1fr }

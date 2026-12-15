@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import com.campus.activities.AttendanceRate;
+import com.campus.activities.AttendanceSummary;
 import com.campus.activities.CampusTime;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -28,11 +28,19 @@ class DashboardQuery {
     Overview read() {
         var now = CampusTime.now(clock);
         var rows = events(now, StatisticsRange.all());
-        var ended = rows.stream().filter(row -> row.published() && !row.end().isAfter(now)).toList();
+        var ended = ended(rows, now);
         var upcoming = rows.stream().filter(row -> row.published() && row.start().isAfter(now)).limit(5).toList();
         return new Overview(rows.size(), rows.stream().mapToLong(Event::registered).sum(),
-                rows.stream().mapToLong(Event::attended).sum(), ended.stream().mapToLong(Event::registered).sum(),
-                ended.stream().mapToLong(Event::attended).sum(), upcoming, types(rows), trend(now.toLocalDate()));
+                rows.stream().mapToLong(Event::attended).sum(), summary(ended), upcoming, types(rows), trend(now.toLocalDate()));
+    }
+
+    static List<Event> ended(List<Event> events, LocalDateTime now) {
+        return events.stream().filter(row -> row.published() && !row.end().isAfter(now)).toList();
+    }
+
+    static AttendanceSummary summary(List<Event> events) {
+        return new AttendanceSummary(events.stream().mapToLong(Event::registered).sum(),
+                events.stream().mapToLong(Event::attended).sum());
     }
 
     static Map<String, Long> types(List<Event> rows) {
@@ -77,10 +85,6 @@ class DashboardQuery {
     record Event(long id, String title, String type, LocalDateTime start, LocalDateTime end,
             boolean published, int capacity, long registered, long attended, boolean open) {}
 
-    record Overview(int total, long registrations, long attendances, long endedRegistrations, long endedAttendances,
-            List<Event> upcoming, Map<String, Long> types, Map<String, Long> trend) {
-        public String rate() {
-            return AttendanceRate.format(endedAttendances, endedRegistrations);
-        }
-    }
+    record Overview(int total, long registrations, long attendances, AttendanceSummary ended,
+            List<Event> upcoming, Map<String, Long> types, Map<String, Long> trend) {}
 }
