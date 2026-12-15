@@ -10,6 +10,7 @@
     </div>
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
     <p class="notice error" th:if="${error}" th:text="${error}" role="alert"></p>
+    <p th:replace="~{fragments/activity :: address-warning}"></p>
     <form class="panel activity-filters" th:action="@{/admin/activities}" th:object="${filter}" method="get" aria-label="筛选活动">
         <div class="filter-fields">
             <label class="field">
@@ -76,6 +77,7 @@
                     </form>
                     <a th:if="${activity.publishedAt() != null}" class="button button-small button-secondary"
                        th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
+                    <button th:replace="~{fragments/activity :: copy-poster}"></button>
                     <span class="muted" th:if="${activity.publishedAt() == null and !item.canPublish()}">报名截止已过</span>
                 </td>
             </tr>
@@ -83,5 +85,6 @@
         </table>
     </section>
 </main>
+<script th:src="@{/assets/copy-poster.js}"></script>
 </body>
 </html>

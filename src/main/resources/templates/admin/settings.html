@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('系统设置')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: admin-header}"></header>
+<main class="shell workspace form-page">
+    <div class="page-heading">
+        <h1>系统设置</h1>
+        <span class="status" th:text="${runtime}"></span>
+    </div>
+    <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+    <section class="panel activity-form form-stack">
+        <h2>公开访问地址</h2>
+        <dl class="activity-details address-details">
+            <div><dt>当前模式</dt><dd th:text="${address.fixed() == null ? '跟随访问地址' : '手动指定'}"></dd></div>
+            <div><dt>浏览器访问地址</dt><dd th:text="${address.browser()}"></dd></div>
+            <div><dt>分享链接和二维码</dt><dd th:text="${address.effective()}"></dd></div>
+        </dl>
+        <p class="notice warning" role="status" th:if="${address.localOnly()}">当前公开地址仅限本机预览。手机扫码前，请填写电脑的局域网 IPv4，或用局域网地址打开后台并选择跟随访问地址。</p>
+        <form class="form-stack" method="post" th:action="@{/admin/settings}">
+            <label class="field">
+                <span>手动指定公开访问地址</span>
+                <input type="text" name="address" required maxlength="512" autocomplete="off" spellcheck="false"
+                       placeholder="例如 192.168.1.20" th:value="${input}" th:classappend="${error} ? 'invalid'"
+                       aria-describedby="address-help address-error">
+                <small id="address-error" class="field-error" role="alert" th:text="${error}"></small>
+                <small id="address-help" class="field-help">只填 IPv4 时沿用浏览器当前的协议和端口。也可以填写完整地址，例如 https://campus.example:8443。</small>
+            </label>
+            <div class="page-actions"><button type="submit" class="button button-primary">保存公开地址</button></div>
+        </form>
+        <form th:if="${address.fixed() != null}" method="post" th:action="@{/admin/settings/follow}">
+            <button type="submit" class="button button-secondary">恢复跟随访问地址</button>
+        </form>
+        <p class="muted">更改会立即应用到所有活动，后台仍使用当前浏览器地址。换网后请重新分享链接和二维码，旧截图可能失效。</p>
+    </section>
+</main>
+</body>
+</html>

@@ -11,6 +11,7 @@
             <a class="button button-secondary" th:href="@{/admin/activities/{id}/edit(id=${activity.id()})}">编辑活动</a>
             <a th:if="${activity.publishedAt() != null}" class="button button-secondary"
                th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
+            <button th:replace="~{fragments/activity :: copy-poster}"></button>
             <a th:if="${activity.publishedAt() != null}" class="button button-primary"
                th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">打开签到二维码</a>
             <a class="button button-danger" th:href="@{/admin/activities/{id}/delete(id=${activity.id()})}">删除活动</a>
@@ -18,6 +19,9 @@
     </div>
     <p class="notice" th:if="${activity.deleted()}" role="status">活动已删除，报名和签到历史仍可核对。</p>
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+    <th:block th:if="${activity.publishedAt() != null and !activity.deleted()}">
+        <p th:replace="~{fragments/activity :: address-warning}"></p>
+    </th:block>
     <section aria-labelledby="registration-list-heading">
         <div class="page-heading">
             <h2 id="registration-list-heading">报名名单</h2>
@@ -49,5 +53,6 @@
         </div>
     </section>
 </main>
+<script th:src="@{/assets/copy-poster.js}"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@ package com.campus.activities.activity;
 
 import java.util.List;
 
+import com.campus.activities.settings.PublicAddressService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,13 +23,15 @@ class ActivityAdminController {
     private final ActivityManagementService management;
     private final ActivityRosterQuery roster;
     private final ActivityListQuery activityList;
+    private final PublicAddressService addresses;
 
     ActivityAdminController(ActivityRepository activities, ActivityManagementService management,
-            ActivityRosterQuery roster, ActivityListQuery activityList) {
+            ActivityRosterQuery roster, ActivityListQuery activityList, PublicAddressService addresses) {
         this.activities = activities;
         this.management = management;
         this.roster = roster;
         this.activityList = activityList;
+        this.addresses = addresses;
     }
 
     @GetMapping("/admin/activities")
@@ -44,6 +47,7 @@ class ActivityAdminController {
         model.addAttribute("statuses", Activity.Status.values());
         model.addAttribute("filterInvalid", errors.hasErrors());
         model.addAttribute("filtered", filter.hasCriteria());
+        model.addAttribute("publicAddress", addresses.current());
         return "admin/activities";
     }
 
@@ -52,6 +56,7 @@ class ActivityAdminController {
         model.addAttribute("activity", activities.find(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
         model.addAttribute("registrations", roster.list(id));
+        model.addAttribute("publicAddress", addresses.current());
         return "admin/activity-details";
     }
 

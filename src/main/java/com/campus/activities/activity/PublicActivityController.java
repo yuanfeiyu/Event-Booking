@@ -6,6 +6,7 @@ import java.time.Clock;
 
 import com.campus.activities.ActivityQrCodes;
 import com.campus.activities.CampusTime;
+import com.campus.activities.settings.PublicAddressService;
 import com.google.zxing.WriterException;
 
 import org.springframework.http.CacheControl;
@@ -26,11 +27,14 @@ class PublicActivityController {
     private final ActivityRepository activities;
     private final Clock clock;
     private final ActivityQrCodes qrCodes;
+    private final PublicAddressService addresses;
 
-    PublicActivityController(ActivityRepository activities, Clock clock, ActivityQrCodes qrCodes) {
+    PublicActivityController(ActivityRepository activities, Clock clock, ActivityQrCodes qrCodes,
+            PublicAddressService addresses) {
         this.activities = activities;
         this.clock = clock;
         this.qrCodes = qrCodes;
+        this.addresses = addresses;
     }
 
     @GetMapping("/activities/{publicId}")
@@ -38,6 +42,7 @@ class PublicActivityController {
         Activity activity = findPublished(publicId);
         model.addAttribute("activity", activity);
         model.addAttribute("status", activity.statusAt(CampusTime.now(clock)));
+        model.addAttribute("localOnly", addresses.current().localOnly());
         return "public/poster";
     }
 

@@ -24,6 +24,7 @@
         </section>
         <aside class="qr-card" aria-labelledby="registration-heading">
             <h2 id="registration-heading">报名入口</h2>
+            <p class="notice warning" th:if="${localOnly}">此码仅限本机预览。手机扫码前，请联系活动管理员在系统设置中调整公开访问地址。</p>
             <img th:src="@{/activities/{id}/registration-qr.png(id=${activity.publicId()})}"
                  width="320" height="320" alt="扫描进入本场活动的报名入口">
             <a class="button button-primary" th:href="@{/registration/{id}(id=${activity.publicId()})}">打开报名入口</a>
