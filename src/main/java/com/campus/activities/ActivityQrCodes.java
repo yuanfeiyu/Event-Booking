@@ -35,7 +35,7 @@ public class ActivityQrCodes {
         var matrix = new QRCodeWriter().encode(address, BarcodeFormat.QR_CODE, 320, 320,
                 Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M));
         var image = new ByteArrayOutputStream();
-        MatrixToImageWriter.writeToStream(matrix, "PNG", image, new MatrixToImageConfig(0xff17352b, 0xffffffff));
+        MatrixToImageWriter.writeToStream(matrix, "PNG", image, new MatrixToImageConfig(0xff172554, 0xffffffff));
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
                 .cacheControl(CacheControl.noStore())

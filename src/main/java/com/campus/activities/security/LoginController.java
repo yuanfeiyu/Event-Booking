@@ -8,7 +8,7 @@ class LoginController {
 
     @GetMapping("/")
     String home() {
-        return "redirect:/admin/activities";
+        return "redirect:/admin/dashboard";
     }
 
     @GetMapping("/login")

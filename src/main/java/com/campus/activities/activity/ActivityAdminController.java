@@ -41,6 +41,14 @@ class ActivityAdminController {
         this.clock = clock;
     }
 
+    @GetMapping({"/admin/registrations", "/admin/attendance"})
+    String chooseActivity(jakarta.servlet.http.HttpServletRequest request, Model model) {
+        boolean attendance = request.getRequestURI().endsWith("/attendance");
+        model.addAttribute("activeSection", attendance ? "attendance" : "registrations");
+        model.addAttribute("items", activities.list().stream().filter(a -> a.publishedAt() != null).toList());
+        return "admin/choose-activity";
+    }
+
     @GetMapping("/admin/activities")
     String list(@ModelAttribute("filter") ActivityListFilter filter, BindingResult errors, Model model) {
         var types = activities.types();

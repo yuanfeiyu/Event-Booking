@@ -2,28 +2,23 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('管理员登录')}"></head>
 <body class="login-page">
-<main class="login-frame">
+<main class="login-frame panel">
     <div class="login-banner">
-        <span class="wordmark"><span class="wordmark-symbol" aria-hidden="true">校</span>校园活动</span>
-        <div class="login-banner-text">
-            <p>高校学生活动</p>
-            <h1>活动管理后台</h1>
-        </div>
+        <span th:replace="~{fragments/layout :: brand}"></span>
+        <div><p>校园活动管理平台</p><h1>从发布到签到，<br>管理每一场活动。</h1></div>
     </div>
-    <section class="login-card" aria-labelledby="login-title">
-        <h2 id="login-title">管理员登录</h2>
+    <section class="login-card">
+        <h2>管理员登录</h2>
         <form class="form-stack" th:action="@{/login}" method="post">
             <p class="notice error" role="alert" th:if="${param.error}">账号或密码有误，请重试。</p>
             <p class="notice" role="status" th:if="${param.logout}">已退出登录。</p>
-            <label class="field">
-                <span>管理员账号</span>
-                <input name="username" autocomplete="username" required autofocus>
+            <label class="field"><span>管理员账号</span>
+                <input name="username" autocomplete="username" placeholder="请输入账号" required autofocus>
             </label>
-            <label class="field">
-                <span>密码</span>
-                <input type="password" name="password" autocomplete="current-password" required>
+            <label class="field"><span>密码</span>
+                <input type="password" name="password" autocomplete="current-password" placeholder="请输入密码" required>
             </label>
-            <button class="button button-primary" type="submit">登录</button>
+            <button type="submit" class="button button-primary">登录<svg th:replace="~{fragments/layout :: icon('arrow')}"></svg></button>
         </form>
     </section>
 </main>

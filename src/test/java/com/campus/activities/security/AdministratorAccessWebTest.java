@@ -22,14 +22,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AdministratorAccessWebTest extends ActivityWebTestSupport {
 
     @Test
-    void administratorCanSignInAndSeeTheActivityList() throws Exception {
+    void administratorCanSignInOpenTheDashboardAndSignOut() throws Exception {
         var login = web.perform(formLogin("/login").user("admin").password("LocalTest01!-Admin"))
                 .andExpect(authenticated().withUsername("admin"))
-                .andExpect(redirectedUrl("/admin/activities"))
+                .andExpect(redirectedUrl("/admin/dashboard"))
                 .andReturn();
-        web.perform(get("/admin/activities").session((MockHttpSession) login.getRequest().getSession(false)))
+        var session = (MockHttpSession) login.getRequest().getSession(false);
+        web.perform(get("/admin/dashboard").session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("活动管理")));
+                .andExpect(content().string(containsString("工作台")))
+                .andExpect(content().string(containsString("系统设置")));
+        web.perform(post("/logout").session(session).with(csrf())).andExpect(redirectedUrl("/login?logout"));
+        web.perform(get("/admin/dashboard")).andExpect(status().is3xxRedirection());
     }
 
     @Test

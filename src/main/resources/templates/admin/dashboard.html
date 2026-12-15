@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${heading})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: admin-header}"></header>
+<main class="shell workspace">
+    <div class="page-heading">
+        <h1 th:text="${heading}"></h1>
+        <div class="page-actions">
+            <a class="button button-primary" th:href="@{/admin/activities/new}">创建活动</a>
+            <a class="button button-secondary" th:href="@{/admin/registrations}">查看报名</a>
+            <a class="button button-secondary" th:href="@{/admin/attendance}">现场签到</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

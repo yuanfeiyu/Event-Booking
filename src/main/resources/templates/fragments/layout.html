@@ -4,26 +4,41 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="|${title} · 校园活动|">校园活动</title>
-    <link rel="icon" type="image/png" th:href="@{/assets/favicon.png}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/assets/brand.svg}">
+    <link rel="stylesheet" th:href="@{/assets/fonts/index.css}">
     <link rel="stylesheet" th:href="@{/assets/campus.css}">
 </head>
 <body>
-<header class="site-header" th:fragment="admin-header">
-    <div class="shell header-content">
-        <a class="wordmark" th:href="@{/admin/activities}"><span class="wordmark-symbol" aria-hidden="true">校</span>校园活动</a>
-        <div class="admin-navigation">
-            <a th:class="${activeSection != 'settings'} ? 'current'" th:href="@{/admin/activities}">活动管理</a>
-            <a th:class="${activeSection == 'settings'} ? 'current'" th:href="@{/admin/settings}">系统设置</a>
-            <form th:action="@{/logout}" method="post">
-                <button class="text-button" type="submit">退出登录</button>
-            </form>
-        </div>
+<svg class="icon" th:fragment="icon(name)" aria-hidden="true"><use th:href="@{/assets/icons.svg} + '#' + ${name}"></use></svg>
+<span th:fragment="brand" class="wordmark"><img th:src="@{/assets/brand.svg}" alt="" width="36" height="36"><span>校园活动</span></span>
+<header class="admin-header" th:fragment="admin-header"
+        th:with="section=${activeSection ?: 'activities'}, labels=${ {'dashboard':'工作台','activities':'活动管理','registrations':'报名管理','attendance':'签到管理','statistics':'数据统计','settings':'系统设置'} }">
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" th:href="@{/admin/dashboard}"><span th:replace="~{fragments/layout :: brand}"></span></a>
+        <nav aria-label="后台导航">
+            <a th:each="item : ${labels}" th:href="@{/admin/{key}(key=${item.key})}" th:title="${item.value}"
+               th:attr="aria-current=${section == item.key ? 'page' : null}">
+                <svg th:replace="~{fragments/layout :: icon(${item.key})}"></svg>
+                <span th:text="${item.value}"></span>
+            </a>
+        </nav>
+    </aside>
+    <button class="nav-shade" type="button" aria-label="关闭导航"></button>
+    <div class="topbar">
+        <button class="nav-toggle" type="button" aria-label="展开或收起导航" aria-controls="sidebar" aria-expanded="true">
+            <svg th:replace="~{fragments/layout :: icon('menu')}"></svg>
+        </button>
+        <div class="crumb"><span>管理后台 <b> / </b></span><strong th:text="${labels.get(section)}"></strong></div>
+        <div class="account"><span class="avatar" th:text="${#strings.toUpperCase(#strings.substring(adminName,0,1))}"></span>
+            <span th:text="${adminName}"></span></div>
+        <form th:action="@{/logout}" method="post">
+            <button class="text-button" type="submit" title="退出登录"><svg th:replace="~{fragments/layout :: icon('logout')}"></svg>退出登录</button>
+        </form>
     </div>
+    <script defer th:src="@{/assets/navigation.js}"></script>
 </header>
-<header class="site-header public-header" th:fragment="public-header">
-    <div class="shell shell-public header-content">
-        <span class="wordmark"><span class="wordmark-symbol" aria-hidden="true">校</span>校园活动</span>
-    </div>
+<header class="public-header" th:fragment="public-header">
+    <div class="shell shell-public"><span th:replace="~{fragments/layout :: brand}"></span></div>
 </header>
 </body>
 </html>
