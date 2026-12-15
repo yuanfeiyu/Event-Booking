@@ -12,6 +12,48 @@
             <a class="button button-secondary" th:href="@{/admin/attendance}">现场签到</a>
         </div>
     </div>
+    <div class="metrics">
+        <div class="panel metric">
+            <svg th:replace="~{fragments/layout :: icon('activities')}"></svg>
+            <span>活动总数</span><strong th:text="${overview.total()}"></strong>
+        </div>
+        <div class="panel metric">
+            <svg th:replace="~{fragments/layout :: icon('registrations')}"></svg>
+            <span>累计报名人次</span><strong th:text="${overview.registrations()}"></strong>
+        </div>
+        <div class="panel metric">
+            <svg th:replace="~{fragments/layout :: icon('attendance')}"></svg>
+            <span>累计签到人次</span><strong th:text="${overview.attendances()}"></strong>
+        </div>
+        <div class="panel metric">
+            <svg th:replace="~{fragments/layout :: icon('statistics')}"></svg>
+            <span>总体到场率</span><strong th:text="${overview.rate()}"></strong>
+            <small th:text="|已结束活动 · ${overview.endedAttendances()} / ${overview.endedRegistrations()}|"></small>
+        </div>
+    </div>
+    <div class="charts">
+        <section class="panel"><h2>近 7 天报名趋势</h2>
+            <div id="trend" class="chart" th:data-series="${trend}"></div>
+        </section>
+        <section class="panel"><h2>活动类型分布</h2>
+            <div id="types" class="chart" th:data-series="${types}"></div>
+        </section>
+    </div>
+    <section class="panel upcoming">
+        <div class="page-heading"><h2>近期活动</h2><a th:href="@{/admin/activities}">全部活动 →</a></div>
+        <div th:if="${overview.upcoming().isEmpty()}" class="empty-state">
+            <p th:text="${overview.total() == 0 ? '还没有活动，先创建一场活动吧。' : '暂无即将开始的已发布活动'}"></p>
+            <a th:if="${overview.total() == 0}" class="button button-primary" th:href="@{/admin/activities/new}">创建第一场活动</a>
+        </div>
+        <div th:each="event : ${overview.upcoming()}" class="picker-row">
+            <a th:href="@{/admin/activities/{id}(id=${event.id()})}" th:text="${event.title()}"></a>
+            <time th:text="${@activityTimeDisplay.format(event.start())}"></time>
+            <span th:text="|已报名 ${event.registered()} / ${event.capacity()}|"></span>
+            <span class="status" th:classappend="${event.open()} ? 'status-open'" th:text="${event.open() ? '报名中' : '已截止'}"></span>
+        </div>
+    </section>
 </main>
+<script th:src="@{/assets/echarts/echarts.min.js}"></script>
+<script th:src="@{/assets/dashboard.js}"></script>
 </body>
 </html>
