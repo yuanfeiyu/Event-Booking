@@ -2,7 +2,6 @@ package com.campus.activities.dashboard;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,11 +17,10 @@ class DashboardController {
         this.query = query;
     }
 
-    @GetMapping({"/admin/dashboard", "/admin/statistics"})
-    String dashboard(HttpServletRequest request, Model model) throws JsonProcessingException {
-        boolean statistics = request.getRequestURI().endsWith("/statistics");
-        model.addAttribute("activeSection", statistics ? "statistics" : "dashboard");
-        model.addAttribute("heading", statistics ? "数据统计" : "工作台");
+    @GetMapping("/admin/dashboard")
+    String dashboard(Model model) throws JsonProcessingException {
+        model.addAttribute("activeSection", "dashboard");
+        model.addAttribute("heading", "工作台");
         var overview = query.read();
         model.addAttribute("overview", overview);
         model.addAttribute("trend", json.writeValueAsString(overview.trend()));

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('数据统计')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: admin-header}"></header>
+<main class="shell workspace">
+    <div class="page-heading">
+        <h1>数据统计</h1>
+        <span class="muted">北京时间 · 已排除删除的活动</span>
+    </div>
+    <div class="panel report-range">
+        <nav class="page-actions" aria-label="统计范围">
+            <a th:each="option : ${options}" th:unless="${option.name() == 'CUSTOM'}"
+               th:href="@{/admin/statistics(range=${option})}" class="button button-small"
+               th:attr="aria-current=${option == selected ? 'page' : null}" th:text="${option.label()}"></a>
+        </nav>
+        <form th:action="@{/admin/statistics}" th:object="${filter}" method="get" class="page-actions">
+            <input type="hidden" name="range" value="CUSTOM">
+            <label class="field"><input type="date" th:field="*{fromDate}" required aria-label="开始日期" min="1000-01-01" max="9999-12-31"></label>
+            <span>至</span>
+            <label class="field"><input type="date" th:field="*{toDate}" required aria-label="结束日期" min="1000-01-01" max="9999-12-31"></label>
+            <button class="button button-secondary" type="submit">自定义查询</button>
+        </form>
+    </div>
+    <p class="notice error" th:if="${error}" role="alert" th:text="${error}"></p>
+    <div th:if="${report != null}" id="report" th:data-report="${series}"
+         th:data-start="${selected.name() == 'ALL' ? null : period.start()}"
+         th:data-end="${selected.name() == 'ALL' ? null : period.end()}">
+        <p class="muted" th:text="${selected.name() == 'ALL'} ? '全部时间' : |${selected.label()} · ${period.start()} 至 ${period.end()}（含首尾两日）|"></p>
+        <div class="metrics">
+            <div class="panel metric">
+                <svg th:replace="~{fragments/layout :: icon('activities')}"></svg>
+                <span>活动总数</span><strong th:text="${report.total()}"></strong>
+                <small th:text="|按开始时间 · 已发布 ${report.published()} · 报名中 ${report.open()}|"></small>
+            </div>
+            <div class="panel metric">
+                <svg th:replace="~{fragments/layout :: icon('registrations')}"></svg>
+                <span>报名人次</span><strong th:text="${report.registrations()}"></strong><small>按实际报名时间</small>
+            </div>
+            <div class="panel metric">
+                <svg th:replace="~{fragments/layout :: icon('attendance')}"></svg>
+                <span>签到人次</span><strong th:text="${report.attendances()}"></strong><small>按首次签到时间</small>
+            </div>
+            <div class="panel metric">
+                <svg th:replace="~{fragments/layout :: icon('statistics')}"></svg>
+                <span>总体到场率</span><strong th:text="${report.rate()}"></strong>
+                <small th:text="|已结束活动 · ${report.endedAttendances()} / ${report.endedRegistrations()}|"></small>
+            </div>
+        </div>
+        <div class="charts report-charts">
+            <section class="panel">
+                <h2>报名与签到趋势</h2>
+                <small class="muted">按报名、首次签到各自的发生日期统计每日新增人次</small>
+                <div id="daily" class="chart" th:aria-label="|报名人次 · ${report.registrations()}，签到人次 · ${report.attendances()}|"></div>
+            </section>
+            <section class="panel">
+                <h2>活动类型分布</h2><small class="muted">按开始时间统计已发布活动的数量及占比</small>
+                <div id="distribution" class="chart"></div>
+            </section>
+            <section class="panel">
+                <h2>热门活动排行</h2><small class="muted">按开始时间筛选已发布活动，按累计报名人数取前 10 场</small>
+                <div id="popular" class="chart"></div>
+            </section>
+            <section class="panel">
+                <h2>学院参与分布</h2><small class="muted">按报名时间汇总各学院报名人次</small>
+                <div id="colleges" class="chart"></div>
+            </section>
+            <section class="panel span-two">
+                <h2>活动到场率对比</h2>
+                <small class="muted">按开始时间取最近 10 场已结束活动。签到人数 ÷ 报名人数，无人报名显示「—」。总体到场率按范围内全部已结束活动的合计人数计算。</small>
+                <div id="rates" class="chart"></div>
+            </section>
+        </div>
+    </div>
+</main>
+<script th:src="@{/assets/echarts/echarts.min.js}"></script>
+<script th:src="@{/assets/statistics.js}"></script>
+</body>
+</html>

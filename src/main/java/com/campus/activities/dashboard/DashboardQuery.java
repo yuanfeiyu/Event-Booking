@@ -27,28 +27,36 @@ class DashboardQuery {
     @Transactional(readOnly = true)
     Overview read() {
         var now = CampusTime.now(clock);
-        var rows = database.sql("""
+        var rows = events(now, StatisticsRange.all());
+        var ended = rows.stream().filter(row -> row.published() && !row.end().isAfter(now)).toList();
+        var upcoming = rows.stream().filter(row -> row.published() && row.start().isAfter(now)).limit(5).toList();
+        return new Overview(rows.size(), rows.stream().mapToLong(Event::registered).sum(),
+                rows.stream().mapToLong(Event::attended).sum(), ended.stream().mapToLong(Event::registered).sum(),
+                ended.stream().mapToLong(Event::attended).sum(), upcoming, types(rows), trend(now.toLocalDate()));
+    }
+
+    static Map<String, Long> types(List<Event> rows) {
+        return rows.stream().filter(Event::published)
+                .collect(Collectors.groupingBy(Event::type, LinkedHashMap::new, Collectors.counting()));
+    }
+
+    List<Event> events(LocalDateTime now, StatisticsRange range) {
+        return database.sql("""
                 SELECT a.id, a.title, t.name, a.starts_at, a.ends_at, a.registration_deadline,
                        a.capacity, a.published_at IS NOT NULL AS published,
                        COUNT(r.id) AS registered, COUNT(s.registration_id) AS attended
                 FROM activities a JOIN activity_types t ON t.id = a.type_id
                 LEFT JOIN activity_registrations r ON r.activity_id = a.id
                 LEFT JOIN activity_attendances s ON s.registration_id = r.id
-                WHERE a.deleted = FALSE
+                WHERE a.deleted = FALSE AND DATE(a.starts_at) BETWEEN :start AND :end
                 GROUP BY a.id, t.name
                 ORDER BY a.starts_at, a.id
-                """).query((rs, n) -> new Event(rs.getLong("id"), rs.getString("title"), rs.getString("name"),
+                """).param("start", range.start()).param("end", range.end())
+                .query((rs, n) -> new Event(rs.getLong("id"), rs.getString("title"), rs.getString("name"),
                         rs.getObject("starts_at", LocalDateTime.class), rs.getObject("ends_at", LocalDateTime.class),
                         rs.getBoolean("published"), rs.getInt("capacity"), rs.getLong("registered"),
                         rs.getLong("attended"), now.isBefore(rs.getObject("registration_deadline", LocalDateTime.class))))
                 .list();
-        var ended = rows.stream().filter(row -> row.published() && !row.end().isAfter(now)).toList();
-        var upcoming = rows.stream().filter(row -> row.published() && row.start().isAfter(now)).limit(5).toList();
-        var types = rows.stream().filter(Event::published)
-                .collect(Collectors.groupingBy(Event::type, LinkedHashMap::new, Collectors.counting()));
-        return new Overview(rows.size(), rows.stream().mapToLong(Event::registered).sum(),
-                rows.stream().mapToLong(Event::attended).sum(), ended.stream().mapToLong(Event::registered).sum(),
-                ended.stream().mapToLong(Event::attended).sum(), upcoming, types, trend(now.toLocalDate()));
     }
 
     private Map<String, Long> trend(LocalDate today) {
