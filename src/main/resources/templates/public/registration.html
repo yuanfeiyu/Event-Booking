@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/layout :: head('报名入口')}"></head>
 <body class="public-page">
 <header th:replace="~{fragments/layout :: public-header}"></header>
-<main class="shell shell-public poster">
+<main class="shell shell-public poster participation">
     <div th:replace="~{fragments/activity :: hero(${activity}, ${status})}"></div>
     <section class="participation-content" aria-labelledby="registration-heading">
         <h2 id="registration-heading">报名入口</h2>
@@ -24,7 +24,7 @@
             </label>
             <label class="field">
                 <span>手机号</span>
-                <input type="tel" th:field="*{mobile}" autocomplete="tel-national" inputmode="numeric"
+                <input type="tel" maxlength="11" placeholder="请输入 11 位手机号" th:field="*{mobile}" autocomplete="tel-national" inputmode="numeric"
                        th:errorclass="invalid" required>
                 <small class="field-error" th:errors="*{mobile}"></small>
             </label>
@@ -36,10 +36,12 @@
                 </select>
                 <small class="field-error" th:errors="*{collegeId}"></small>
             </label>
+            <p class="notice error" role="alert" hidden data-network-error></p>
             <button type="submit" class="button button-primary">提交报名</button>
         </form>
         <a class="button button-secondary" th:href="@{/activities/{id}(id=${activity.publicId()})}">查看活动海报</a>
     </section>
 </main>
+<script th:src="@{/assets/participation.js}"></script>
 </body>
 </html>

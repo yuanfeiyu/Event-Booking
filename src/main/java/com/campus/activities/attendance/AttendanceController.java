@@ -45,12 +45,15 @@ class AttendanceController {
             BindingResult errors,
             Model model) {
         if (!errors.hasErrors()) {
-            switch (attendance.checkIn(publicId, form.mobile())) {
+            var result = attendance.checkIn(publicId, form.mobile());
+            switch (result.outcome()) {
                 case CHECKED_IN -> {
-                    model.addAttribute("attendanceNotice", "签到成功。");
-                    return attendancePage(activities.findPublishedForReceipt(publicId), model);
+                    model.addAttribute("activity", activities.findPublishedForReceipt(publicId)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+                    model.addAttribute("checkedInAt", result.checkedInAt());
+                    return "public/receipt";
                 }
-                case ALREADY_CHECKED_IN -> model.addAttribute("attendanceNotice", "该手机号已签到。");
+                case ALREADY_CHECKED_IN -> model.addAttribute("attendanceNotice", "该手机号已签到，无需重复提交。");
                 case NOT_STARTED -> model.addAttribute("attendanceProblem", "签到未开始。");
                 case ENDED -> model.addAttribute("attendanceProblem", "签到已结束。");
                 case NOT_REGISTERED -> errors.rejectValue("mobile", "notRegistered", "该手机号未在本场活动报名");

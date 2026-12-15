@@ -1,6 +1,7 @@
 package com.campus.activities.attendance;
 
 import java.time.Clock;
+import java.time.LocalDateTime;
 
 import com.campus.activities.CampusTime;
 import com.campus.activities.activity.ActivityAccess;
@@ -28,33 +29,35 @@ class AttendanceService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    Outcome checkIn(String publicId, String mobile) {
+    Result checkIn(String publicId, String mobile) {
         var published = activities.lockPublishedActivity(publicId);
         if (published.isEmpty()) {
-            return Outcome.UNAVAILABLE;
+            return new Result(Outcome.UNAVAILABLE, null);
         }
 
         var activity = published.get();
         var now = CampusTime.now(clock);
         var window = AttendanceWindow.at(activity.startsAt(), activity.endsAt(), now);
         if (window == AttendanceWindow.NOT_STARTED) {
-            return Outcome.NOT_STARTED;
+            return new Result(Outcome.NOT_STARTED, null);
         }
 
         var registrationId = registrations.findId(activity.activityId(), mobile);
         if (registrationId.isPresent() && attendances.exists(registrationId.get())) {
-            return Outcome.ALREADY_CHECKED_IN;
+            return new Result(Outcome.ALREADY_CHECKED_IN, null);
         }
         if (window == AttendanceWindow.ENDED) {
-            return Outcome.ENDED;
+            return new Result(Outcome.ENDED, null);
         }
         if (registrationId.isEmpty()) {
-            return Outcome.NOT_REGISTERED;
+            return new Result(Outcome.NOT_REGISTERED, null);
         }
 
         attendances.checkIn(registrationId.get(), now);
-        return Outcome.CHECKED_IN;
+        return new Result(Outcome.CHECKED_IN, now);
     }
+
+    record Result(Outcome outcome, LocalDateTime checkedInAt) {}
 
     enum Outcome {
         CHECKED_IN,

@@ -37,6 +37,9 @@ class RegistrationWebTest extends ActivityWebTestSupport {
         web.perform(submitRegistration(registrationPath, "示例参与人", "13800001234", "1"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("报名成功")))
+                .andExpect(content().string(containsString("138****1234")))
+                .andExpect(content().string(containsString("返回活动海报")))
+                .andExpect(content().string(not(containsString("提交报名"))))
                 .andExpect(content().string(not(containsString("13800001234"))));
 
         web.perform(get(registrationPath))

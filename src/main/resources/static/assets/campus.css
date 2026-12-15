@@ -245,3 +245,21 @@ progress::-webkit-progress-value { background:var(--primary) }
     .qr-card .button { min-height:48px; font-size:17px }
     .poster-body { gap:22px }
 }
+.participation,.receipt { max-width:600px }
+.participation .poster-hero { padding:22px 26px; gap:8px }
+.participation h1 { font-size:22px }
+.participation .participation-content { padding:22px 26px }
+.participation .button,.receipt .button { width:100%; min-height:48px; font-size:16px }
+.participation .activity-details { font-size:14px }
+.receipt { padding:36px; margin-block:32px; text-align:center; overflow-wrap:anywhere }
+.success-mark { display:grid; place-items:center; width:72px; height:72px; margin:0 auto 16px; border-radius:50%; color:white; background:var(--success); box-shadow:0 0 0 8px #dcfce7 }
+.success-mark .icon { width:40px; height:40px; stroke-width:2.5 }
+.receipt h1 { margin-bottom:8px }
+.receipt section { margin:24px 0; border-radius:12px; padding:20px; background:#f5f7fa; text-align:left }
+.receipt section p { margin-top:6px; color:#475569 }
+.receipt strong { display:block; margin-top:12px; padding-top:12px; border-top:1px dashed #cbd5e1 }
+@media(max-width:700px) {
+    .participation .poster-hero,.participation .participation-content,.receipt section { padding:18px }
+    .receipt { padding:30px 18px 20px; margin-block:18px }
+    .activity-details time { display:inline-block }
+}

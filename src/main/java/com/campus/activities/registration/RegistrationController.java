@@ -50,12 +50,15 @@ class RegistrationController {
         if (!errors.hasErrors()) {
             switch (service.register(publicId, form.submission())) {
                 case REGISTERED -> {
-                    model.addAttribute("registrationNotice", "报名成功。");
-                    return registrationPage(activities.findPublishedForReceipt(publicId), model);
+                    model.addAttribute("activity", activities.findPublishedForReceipt(publicId)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+                    String mobile = form.mobile();
+                    model.addAttribute("maskedMobile", mobile.substring(0, 3) + "****" + mobile.substring(7));
+                    return "public/receipt";
                 }
-                case ALREADY_REGISTERED -> model.addAttribute("registrationNotice", "该手机号已报名。");
+                case ALREADY_REGISTERED -> model.addAttribute("registrationNotice", "该手机号已报名，无需重复提交。");
                 case FULL -> model.addAttribute("registrationProblem", "本场活动已满员。");
-                case CLOSED -> model.addAttribute("registrationProblem", "本场活动的报名已截止。");
+                case CLOSED -> { /* The page distinguishes the deadline from the end of the activity. */ }
                 case UNKNOWN_COLLEGE -> errors.rejectValue("collegeId", "unknownCollege", "请选择有效的学院");
                 case UNAVAILABLE -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             }

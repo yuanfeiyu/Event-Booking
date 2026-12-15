@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${checkedInAt == null ? '报名成功' : '签到成功'})}"></head>
+<body class="public-page">
+<header th:replace="~{fragments/layout :: public-header}"></header>
+<main class="shell shell-public panel receipt" th:with="registrationSuccess=${checkedInAt == null}">
+    <div class="success-mark"><svg th:replace="~{fragments/layout :: icon('check')}"></svg></div>
+    <h1 th:text="${registrationSuccess ? '报名成功' : '签到成功'}"></h1>
+    <p class="muted" th:text="${registrationSuccess ? '到场后请扫描签到码，使用报名手机号签到。' : '已签到，首次签到时间已记录。'}"></p>
+    <section>
+        <h2 th:text="${activity.title()}"></h2>
+        <p th:text="|${@activityTimeDisplay.format(activity.startsAt())} · 北京时间|"></p>
+        <p th:text="${activity.venue()}"></p>
+        <strong th:if="${registrationSuccess}" th:text="|报名手机号　${maskedMobile}|"></strong>
+        <strong th:unless="${registrationSuccess}" th:text="|首次签到时间　${#temporals.format(checkedInAt, 'yyyy年MM月dd日 HH:mm:ss')}|"></strong>
+    </section>
+    <a class="button button-primary" th:href="@{/activities/{id}(id=${activity.publicId()})}">返回活动海报</a>
+</main>
+</body>
+</html>
