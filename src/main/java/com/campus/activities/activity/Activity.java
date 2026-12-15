@@ -18,7 +18,8 @@ public record Activity(
         LocalDateTime publishedAt,
         boolean deleted,
         String liveUrl,
-        String attachmentName) {
+        String attachmentName,
+        boolean hasCover) {
 
     public Status statusAt(LocalDateTime time) {
         if (publishedAt == null) {

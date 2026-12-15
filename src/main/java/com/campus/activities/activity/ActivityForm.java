@@ -38,17 +38,19 @@ record ActivityForm(
         @Size(max = 2048, message = "直播链接最多填写 2048 个字符")
         String liveUrl,
         MultipartFile attachment,
-        Boolean removeAttachment) {
+        Boolean removeAttachment,
+        MultipartFile cover,
+        Boolean removeCover) {
 
     static ActivityForm empty() {
-        return new ActivityForm(null, null, null, null, null, null, null, null, null, null, null);
+        return new ActivityForm(null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     static ActivityForm from(Activity activity) {
         return new ActivityForm(
                 activity.title(), activity.typeId(), activity.description(), activity.venue(),
                 activity.startsAt(), activity.endsAt(), activity.registrationDeadline(), activity.capacity(),
-                activity.liveUrl(), null, null);
+                activity.liveUrl(), null, null, null, null);
     }
 
     ActivitySchedule schedule() {

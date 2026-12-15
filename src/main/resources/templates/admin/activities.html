@@ -71,7 +71,7 @@
             <tbody>
             <tr th:each="item : ${items}" th:with="activity=${item.activity()}">
                 <td class="activity-cell">
-                    <img class="thumb" width="80" height="48" alt="" th:src="@{/assets/covers/{type}.svg(type=${activity.typeId()})}">
+                    <img class="thumb" width="80" height="48" alt="" th:src="${activity.hasCover()} ? @{/admin/activities/{id}/cover(id=${activity.id()})} : @{/assets/covers/{type}.svg(type=${activity.typeId()})}">
                     <strong><a th:href="@{/admin/activities/{id}(id=${activity.id()})}" th:text="${activity.title()}"></a></strong>
                     <span th:text="|${activity.typeName()} · ${activity.venue()}|"></span>
                 </td>

@@ -1,5 +1,7 @@
 package com.campus.activities.activity;
 
+import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -34,6 +37,43 @@ class ActivityFormController {
         model.addAttribute("types", activities.types());
         return FORM_VIEW;
     }
+
+    @GetMapping("/admin/activities/{id}/preview")
+    String previewSaved(@PathVariable long id, Model model) {
+        var activity = requireNonDeletedActivity(id);
+        model.addAttribute("activity", activity);
+        model.addAttribute("savedId", id);
+        return "admin/preview";
+    }
+
+    @PostMapping("/admin/activities/preview")
+    String preview(@Valid @ModelAttribute("form") ActivityForm form, BindingResult errors,
+            @RequestParam(required = false) Long editingId, Model model) {
+        var previous = editingId == null ? null : requireNonDeletedActivity(editingId);
+        var types = activities.types();
+        var materials = ActivityFormValidator.validateAndReadMaterials(form, types, errors);
+        if (errors.hasErrors()) {
+            model.addAttribute("types", types);
+            return previous == null ? FORM_VIEW : editPage(previous, form, types, model);
+        }
+        String type = types.stream().filter(t -> t.id() == form.typeId()).findFirst().orElseThrow().name();
+        String file = materials.replacement() != null ? materials.replacement().name()
+                : previous == null || materials.removeAttachment() ? null : previous.attachmentName();
+        var cover = materials.cover();
+        if (cover != null) {
+            model.addAttribute("inlineCover", "data:" + cover.type() + ";base64,"
+                    + Base64.getEncoder().encodeToString(cover.content()));
+        }
+        model.addAttribute("savedId", editingId);
+        model.addAttribute("activity", new Preview(form.title(), form.typeId(), type, form.description(), form.venue(),
+                form.startsAt(), form.endsAt(), form.registrationDeadline(), form.capacity(), materials.liveUrlToStore(),
+                file, previous != null && previous.hasCover() && !materials.removeCover()));
+        return "admin/preview";
+    }
+
+    record Preview(String title, long typeId, String typeName, String description, String venue,
+            LocalDateTime startsAt, LocalDateTime endsAt, LocalDateTime registrationDeadline,
+            int capacity, String liveUrl, String attachmentName, boolean hasCover) {}
 
     @PostMapping("/admin/activities")
     String create(

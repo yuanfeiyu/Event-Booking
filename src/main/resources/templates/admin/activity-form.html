@@ -6,13 +6,15 @@
 <main class="shell workspace form-page">
     <a class="back-link" th:href="@{/admin/activities}">← 活动管理</a>
     <div class="page-heading"><h1 th:text="${editingActivity == null ? '创建活动' : '编辑活动'}">创建活动</h1></div>
-    <form class="panel activity-form" th:action="${editingActivity == null} ? @{/admin/activities} : @{/admin/activities/{id}/edit(id=${editingActivity.id()})}" th:object="${form}" method="post" enctype="multipart/form-data">
+    <p class="notice warning" th:if="${editingActivity != null and editingActivity.publishedAt() != null}">此活动已发布。保存后，原海报将同步展示最新信息。</p>
+    <form id="activity-editor" class="panel activity-form" th:action="${editingActivity == null} ? @{/admin/activities} : @{/admin/activities/{id}/edit(id=${editingActivity.id()})}" th:object="${form}" method="post" enctype="multipart/form-data">
         <p th:if="${#fields.hasAnyErrors() and !#fields.hasGlobalErrors()}" class="notice error" role="alert">请检查下方标出的字段。</p>
         <div th:if="${#fields.hasGlobalErrors()}" class="notice error" role="alert">
             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
         </div>
+        <input th:if="${editingActivity != null}" type="hidden" name="editingId" th:value="${editingActivity.id()}">
         <fieldset>
-            <legend>活动资料</legend>
+            <legend>基本信息</legend>
             <div class="form-grid">
                 <label class="field">
                     <span>活动名称</span>
@@ -26,11 +28,6 @@
                         <option th:each="type : ${types}" th:value="${type.id()}" th:text="${type.name()}"></option>
                     </select>
                     <small class="field-error" th:errors="*{typeId}"></small>
-                </label>
-                <label class="field span-two">
-                    <span>活动简介</span>
-                    <textarea th:field="*{description}" maxlength="2000" th:errorclass="invalid" rows="4" required></textarea>
-                    <small class="field-error" th:errors="*{description}"></small>
                 </label>
                 <label class="field">
                     <span>活动地点</span>
@@ -95,7 +92,33 @@
             <p class="field-help" th:if="${textTimeInput == true and !scheduleLocked}">含小数秒的时间请沿用输入框中的格式。</p>
         </fieldset>
         <fieldset>
-            <legend>活动材料 <small>选填</small></legend>
+            <legend>活动介绍</legend>
+            <label class="field">
+                <span>活动简介</span>
+                <textarea th:field="*{description}" maxlength="2000" th:errorclass="invalid" rows="5" required></textarea>
+                <small class="field-error" th:errors="*{description}"></small>
+            </label>
+        </fieldset>
+        <fieldset>
+            <legend>宣传与活动材料 <small>选填</small></legend>
+            <div class="cover-picker">
+                <img id="cover-view" alt="活动封面预览"
+                     th:data-default="@{/assets/covers/}"
+                     th:data-saved="${editingActivity != null and editingActivity.hasCover()} ? @{/admin/activities/{id}/cover(id=${editingActivity.id()})} : ''"
+                     th:src="${editingActivity != null and editingActivity.hasCover()} ? @{/admin/activities/{id}/cover(id=${editingActivity.id()})} : @{/assets/covers/{type}.svg(type=${form.typeId() ?: 4})}">
+                <div>
+                    <label class="field">
+                        <span>活动封面</span>
+                        <input type="file" th:field="*{cover}" accept="image/jpeg,image/png,image/webp" th:errorclass="invalid">
+                        <small class="field-help">JPG、PNG 或 WebP，建议 16∶9，最大 5 MB。留空使用活动类型对应的默认封面。</small>
+                        <small class="field-error" th:errors="*{cover}"></small>
+                    </label>
+                    <button type="button" id="clear-cover" class="text-button" hidden>取消选择</button>
+                    <label th:if="${editingActivity != null and editingActivity.hasCover()}">
+                        <input type="checkbox" th:field="*{removeCover}"> 移除当前封面
+                    </label>
+                </div>
+            </div>
             <div class="form-grid">
                 <label class="field span-two">
                     <span>直播链接</span>
@@ -116,9 +139,11 @@
         </fieldset>
         <div class="form-actions">
             <button class="button button-primary" type="submit" th:text="${editingActivity == null ? '保存草稿' : '保存修改'}">保存草稿</button>
+            <button class="button button-secondary" type="submit" id="preview" th:formaction="@{/admin/activities/preview}" formtarget="_blank">预览海报</button>
             <a class="button button-secondary" th:href="@{/admin/activities}">取消</a>
         </div>
     </form>
 </main>
+<script th:src="@{/assets/activity-form.js}"></script>
 </body>
 </html>

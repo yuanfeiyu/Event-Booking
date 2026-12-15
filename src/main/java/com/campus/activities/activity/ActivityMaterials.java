@@ -3,7 +3,14 @@ package com.campus.activities.activity;
 import java.net.IDN;
 import java.net.URI;
 
-record ActivityMaterials(String submittedLiveUrl, Attachment replacement, boolean removeAttachment) {
+record ActivityMaterials(String submittedLiveUrl, Attachment replacement, boolean removeAttachment,
+        Cover cover, boolean removeCover) {
+
+    boolean changesCover() {
+        return cover != null || removeCover;
+    }
+
+    record Cover(String type, byte[] content) {}
 
     boolean changesAttachment() {
         return replacement != null || removeAttachment;

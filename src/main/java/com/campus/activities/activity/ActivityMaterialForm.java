@@ -20,7 +20,9 @@ final class ActivityMaterialForm {
         }
         boolean remove = Boolean.TRUE.equals(form.removeAttachment());
         Attachment replacement = readAttachment(form.attachment(), remove, errors);
-        return new ActivityMaterials(liveUrl, replacement, remove);
+        boolean removeCover = Boolean.TRUE.equals(form.removeCover());
+        var cover = CoverUpload.read(form.cover(), removeCover, errors);
+        return new ActivityMaterials(liveUrl, replacement, remove, cover, removeCover);
     }
 
     private static Attachment readAttachment(MultipartFile file, boolean remove, BindingResult errors) {

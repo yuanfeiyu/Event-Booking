@@ -18,7 +18,7 @@ class ActivityRepository implements ActivityAccess {
     private static final String SELECT_ACTIVITY = """
             SELECT a.id, a.public_id, a.type_id, t.name AS type_name, a.title, a.description, a.venue,
                    a.starts_at, a.ends_at, a.registration_deadline, a.capacity, a.published_at, a.deleted,
-                   a.live_url, a.attachment_name,
+                   a.live_url, a.attachment_name, a.cover_type,
                    (SELECT COUNT(*) FROM activity_registrations r WHERE r.activity_id = a.id) AS registration_count
             FROM activities a
             JOIN activity_types t ON t.id = a.type_id
@@ -45,7 +45,7 @@ class ActivityRepository implements ActivityAccess {
             row.getObject("published_at", LocalDateTime.class),
             row.getBoolean("deleted"),
             row.getString("live_url"),
-            row.getString("attachment_name"));
+            row.getString("attachment_name"), row.getString("cover_type") != null);
 
     private static final String SELECT_LOCKED_ACTIVITY = """
             SELECT a.id, a.starts_at, a.ends_at, a.registration_deadline, a.capacity
@@ -159,14 +159,23 @@ class ActivityRepository implements ActivityAccess {
                 .list();
     }
 
+    Optional<ActivityMaterials.Cover> cover(long id, boolean publishedOnly) {
+        return database.sql("""
+                SELECT cover_type, cover_content FROM activities
+                WHERE id = :id AND deleted = FALSE AND cover_type IS NOT NULL
+                  AND (:publishedOnly = FALSE OR published_at IS NOT NULL)
+                """).param("id", id).param("publishedOnly", publishedOnly)
+                .query((rs, n) -> new ActivityMaterials.Cover(rs.getString(1), rs.getBytes(2))).optional();
+    }
+
     void create(ActivityDetails details, ActivityMaterials materials) {
         var insert = database.sql("""
                 INSERT INTO activities (
                     public_id, type_id, title, description, venue, starts_at, ends_at, registration_deadline, capacity,
-                    live_url, attachment_name, attachment_content
+                    live_url, attachment_name, attachment_content, cover_type, cover_content
                 ) VALUES (
                     :publicId, :typeId, :title, :description, :venue, :startsAt, :endsAt, :deadline, :capacity,
-                    :liveUrl, :attachmentName, :attachmentContent
+                    :liveUrl, :attachmentName, :attachmentContent, :coverType, :coverContent
                 )
                 """)
                 .param("publicId", UUID.randomUUID().toString());
@@ -179,19 +188,25 @@ class ActivityRepository implements ActivityAccess {
                 SET type_id = :typeId, title = :title, description = :description, venue = :venue,
                     starts_at = :startsAt, ends_at = :endsAt, registration_deadline = :deadline, capacity = :capacity,
                     live_url = CASE WHEN :changeLiveUrl THEN :liveUrl ELSE live_url END,
+                    cover_type = CASE WHEN :changeCover THEN :coverType ELSE cover_type END,
+                    cover_content = CASE WHEN :changeCover THEN :coverContent ELSE cover_content END,
                     attachment_name = CASE WHEN :changeAttachment THEN :attachmentName ELSE attachment_name END,
                     attachment_content = CASE WHEN :changeAttachment THEN :attachmentContent ELSE attachment_content END
                 WHERE id = :id
                 """)
                 .param("id", id)
                 .param("changeLiveUrl", materials.submittedLiveUrl() != null)
+                .param("changeCover", materials.changesCover())
                 .param("changeAttachment", materials.changesAttachment());
         bindMaterials(bindDetails(statement, details), materials).update();
     }
 
     private JdbcClient.StatementSpec bindMaterials(JdbcClient.StatementSpec statement, ActivityMaterials materials) {
         var replacement = materials.replacement();
-        return statement.param("liveUrl", materials.liveUrlToStore(), Types.VARCHAR)
+        var cover = materials.cover();
+        return statement.param("coverType", cover == null ? null : cover.type(), Types.VARCHAR)
+                .param("coverContent", cover == null ? null : cover.content(), Types.BLOB)
+                .param("liveUrl", materials.liveUrlToStore(), Types.VARCHAR)
                 .param("attachmentName", replacement == null ? null : replacement.name(), Types.VARCHAR)
                 .param("attachmentContent", replacement == null ? null : replacement.content(), Types.BLOB);
     }

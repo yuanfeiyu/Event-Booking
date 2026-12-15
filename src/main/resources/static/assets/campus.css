@@ -220,3 +220,8 @@ legend small { color:var(--muted); font-weight:400; font-size:13px }
     .filter-fields label:nth-last-child(-n+2) { grid-column:1/-1 }
     .thumb { width:58px; height:42px }
 }
+.field:has([required]) > span::after { content:" *"; color:var(--danger) }
+.cover-picker { display:grid; grid-template-columns:220px minmax(0,1fr); gap:18px; margin-bottom:20px; align-items:center }
+.cover-picker img,.poster-cover { display:block; width:100%; aspect-ratio:16/9; object-fit:cover }
+.cover-picker img { border-radius:9px }
+@media(max-width:650px) { .cover-picker { grid-template-columns:minmax(0,1fr) } }

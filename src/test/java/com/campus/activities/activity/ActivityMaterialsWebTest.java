@@ -172,6 +172,38 @@ class ActivityMaterialsWebTest {
         web.perform(get(activity.attachment())).andExpect(status().isNotFound());
     }
 
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void coverAndAttachmentCanBePreviewedReplacedAndRemovedIndependently() throws Exception {
+        String title = "封面测试-" + UUID.randomUUID();
+        byte[] webp = java.util.Base64.getDecoder().decode(
+                "UklGRjoAAABXRUJQVlA4IC4AAACQAQCdASoQAAkAAUAmJaACdLoAA5gA/vtV4/+lwf/S4P/pcH/pcH8bss4bpAAA");
+        var cover = new MockMultipartFile("cover", "封面.webp", "image/webp", webp);
+        String preview = web.perform(form(LIST + "/preview", title).file(cover))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(preview).contains("海报预览", title, "data:image/webp").doesNotContain("/registration/");
+        web.perform(form(LIST, title).file(new MockMultipartFile("cover", "错误.png", "image/png", HANDOUT)))
+                .andExpect(content().string(containsString("JPG、PNG 或 WebP")));
+        web.perform(form(LIST, title).file(cover).file(file("资料.txt", HANDOUT))).andExpect(redirectedUrl(LIST));
+        String details = linkIn(activityRow(title), LIST + "/");
+        web.perform(get(details + "/preview")).andExpect(status().is3xxRedirection());
+        web.perform(get(details + "/preview").with(user("admin").roles("ADMIN")))
+                .andExpect(content().string(containsString("海报预览")));
+        web.perform(post(details + "/publish").with(user("admin").roles("ADMIN")).with(csrf()));
+        var activity = new ActivityLinks(title, details, linkIn(activityRow(title), "/activities/"));
+        web.perform(get(activity.poster() + "/cover")).andExpect(content().bytes(webp));
+        for (String format : new String[]{"png", "jpg"}) {
+            var bytes = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(16, 9, 1), format, bytes);
+            web.perform(form(activity.edit(), title).file(new MockMultipartFile("cover", "test." + format,
+                    "image/" + format, bytes.toByteArray()))).andExpect(redirectedUrl(details));
+            web.perform(get(activity.poster() + "/cover")).andExpect(content().bytes(bytes.toByteArray()));
+        }
+        web.perform(form(activity.edit(), title).param("removeCover", "true")).andExpect(redirectedUrl(details));
+        web.perform(get(activity.poster() + "/cover")).andExpect(status().isNotFound());
+        assertDownload(activity, "资料.txt", HANDOUT);
+    }
+
     private ActivityLinks createAndPublish(String liveUrl, MockMultipartFile attachment) throws Exception {
         String title = "活动材料-" + UUID.randomUUID();
         String details = createDraft(title, liveUrl, attachment);
@@ -223,7 +255,7 @@ class ActivityMaterialsWebTest {
     }
 
     private String activityRow(String title) throws Exception {
-        String list = web.perform(get(LIST).with(user("admin").roles("ADMIN")))
+        String list = web.perform(get(LIST).param("title", title).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return Pattern.compile("<tr>.*?</tr>", Pattern.DOTALL).matcher(list).results()
                 .map(match -> match.group()).filter(row -> row.contains(title)).findFirst().orElseThrow();
