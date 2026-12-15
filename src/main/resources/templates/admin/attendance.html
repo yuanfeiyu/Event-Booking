@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('签到管理')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: admin-header}"></header>
+<main class="shell workspace" th:with="summary=${roster.summary()}, path=@{/admin/activities/{id}/attendance(id=${activity.id()})}">
+    <a class="back-link" th:href="@{/admin/attendance}">← 选择其他场次</a>
+    <div class="page-heading">
+        <div><h1 th:text="${activity.title()}"></h1>
+            <p class="muted" th:text="|${@activityTimeDisplay.format(activity.startsAt())} · ${activity.venue()}|"></p>
+        </div>
+        <div class="page-actions">
+            <a class="button button-secondary" th:href="@{/admin/activities/{id}(id=${activity.id()})}">活动详情</a>
+            <a class="button button-primary" th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">打开签到二维码</a>
+        </div>
+    </div>
+    <p th:replace="~{fragments/activity :: address-warning}"></p>
+    <nav class="panel picker-row attendance-tabs" aria-label="按签到状态查看">
+        <div class="page-actions">
+            <a class="button" th:href="${path}" th:attr="aria-current=${attended == null ? 'page' : null}"
+               th:text="|已报名 ${summary.registered()} 人|"></a>
+            <a class="button" th:href="${path + '?attended=true'}" th:attr="aria-current=${attended == true ? 'page' : null}"
+               th:text="|已签到 ${summary.attended()} 人|"></a>
+            <a class="button" th:href="${path + '?attended=false'}" th:attr="aria-current=${attended == false ? 'page' : null}"
+               th:text="|未签到 ${summary.absent()} 人|"></a>
+        </div>
+        <strong th:text="|到场率 ${summary.rate()}|"></strong>
+    </nav>
+    <div class="page-heading"><h2 th:text="|签到名单 · 共 ${roster.count()} 条|"></h2><span class="muted">北京时间</span></div>
+    <form id="roster-filter" th:action="${path}" method="get">
+        <input th:if="${attended != null}" type="hidden" name="attended" th:value="${attended}">
+    </form>
+    <div th:replace="~{fragments/roster :: list(false)}"></div>
+</main>
+</body>
+</html>

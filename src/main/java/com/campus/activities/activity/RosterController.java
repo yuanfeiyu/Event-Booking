@@ -9,6 +9,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -35,6 +36,19 @@ class RosterController {
             model.addAttribute("roster", roster.search(filter));
         }
         return "admin/registrations";
+    }
+
+    @GetMapping("/admin/activities/{id}/attendance")
+    String attendance(@PathVariable long id, @RequestParam(required = false) Boolean attended,
+            @RequestParam(defaultValue = "1") int page, Model model) {
+        var activity = activities.findActive(id).filter(item -> item.publishedAt() != null)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var result = roster.search(RosterFilter.forActivity(id, attended, page));
+        model.addAttribute("activeSection", "attendance");
+        model.addAttribute("activity", activity);
+        model.addAttribute("roster", result);
+        model.addAttribute("attended", attended);
+        return "admin/attendance";
     }
 
     @GetMapping("/admin/registrations/{id}/mobile")

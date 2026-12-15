@@ -268,7 +268,11 @@ progress::-webkit-progress-value { background:var(--primary) }
 .roster-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; align-items:end }
 .roster td { overflow-wrap:anywhere }
 .roster button { color:var(--primary); margin-left:6px }
-#activity-summary { margin-bottom:22px }
+#activity-summary,.attendance-tabs { margin-bottom:22px }
+.attendance-tabs a { color:var(--muted) }
+.attendance-tabs a[aria-current] { color:var(--primary); background:#eff6ff }
+.attendance-tabs a:hover { text-decoration:underline }
+.picker-row > div,.page-heading > div { overflow-wrap:anywhere; min-width:0 }
 @media(max-width:1100px) {
     .roster-fields { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }

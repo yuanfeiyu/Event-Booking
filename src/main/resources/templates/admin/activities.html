@@ -92,7 +92,7 @@
                         <span class="muted" th:if="${activity.publishedAt() == null and !item.canPublish()}">报名截止已过</span>
                         <a th:if="${activity.publishedAt() != null}" th:href="@{/admin/activities/{id}(id=${activity.id()})}">查看</a>
                         <a th:if="${item.status().name() == 'OPEN'}" th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
-                        <a th:if="${item.status().name() == 'CLOSED'}" th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">签到</a>
+                        <a th:if="${item.status().name() == 'CLOSED'}" th:href="@{/admin/activities/{id}/attendance(id=${activity.id()})}">签到</a>
                         <a th:if="${item.status().name() == 'ENDED'}" th:href="@{/admin/activities/{id}#activity-summary(id=${activity.id()})}">统计</a>
                     </div>
                     <details>
@@ -101,7 +101,7 @@
                         <a th:if="${activity.publishedAt() != null}" th:href="@{/admin/activities/{id}/edit(id=${activity.id()})}">编辑</a>
                         <a th:if="${activity.publishedAt() != null and item.status().name() != 'OPEN'}" th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
                         <button th:replace="~{fragments/activity :: copy-poster(${item.canSharePoster()})}"></button>
-                        <a th:if="${item.status().name() == 'OPEN'}" th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">签到</a>
+                        <a th:if="${item.status().name() == 'OPEN'}" th:href="@{/admin/activities/{id}/attendance(id=${activity.id()})}">签到</a>
                         <a class="field-error" th:href="@{/admin/activities/{id}/delete(id=${activity.id()})}">删除</a>
                     </details>
                 </td>

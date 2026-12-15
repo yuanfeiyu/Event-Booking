@@ -36,4 +36,27 @@ class RosterWebTest extends ActivityWebTestSupport {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(number).isEqualTo("13800000000");
     }
+
+    @Test
+    void attendanceTabsCountTheWholeActivityAcrossPages() throws Exception {
+        String title = "签到核对-" + UUID.randomUUID();
+        String registration = publishAndOpenRegistration(title, 25);
+        for (int i = 0; i < 22; i++) {
+            web.perform(submitRegistration(registration, "同学" + i, "1381000%04d".formatted(i), "2"));
+        }
+        at("2026-12-10T05:31:12Z");
+        web.perform(submitAttendance(registration.replace("/registration/", "/attendance/"), "13810000021"));
+        String details = linkTarget(activityRow(adminListPage(title), title), "href", "/admin/activities/");
+        String path = details + "/attendance";
+        web.perform(get(path)).andExpect(status().is3xxRedirection());
+        String missing = web.perform(get(path).param("attended", "false").param("page", "2")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(missing).contains("已报名 22 人", "已签到 1 人", "未签到 21 人", "138****0000", "上一页",
+                details + "/attendance-qr.png").doesNotContain("138****0021", "138****0020");
+        String present = web.perform(get(path).param("attended", "true").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(present).contains("已报名 22 人", "未签到 21 人", "138****0021", "2026年12月10日 13:31:12")
+                .doesNotContain("138****0000", "下一页");
+    }
 }
