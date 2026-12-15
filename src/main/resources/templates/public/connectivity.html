@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('网络连接测试')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: public-header}"></header>
+<main class="shell shell-public workspace">
+    <section class="panel empty-state">
+        <h1 th:text="${connected ? '连接成功' : '测试码已失效'}"></h1>
+        <p th:text="${connected ? '这台设备可以打开测试链接，可以关闭此页面。' : '请使用新生成的测试码重新扫码。'}"></p>
+    </section>
+</main>
+</body>
+</html>

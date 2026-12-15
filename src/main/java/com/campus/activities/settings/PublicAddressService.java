@@ -13,9 +13,12 @@ class PublicAddressService {
 
     private final PublicAddressRepository addresses;
     private final String initialAddress;
+    private final ConnectivityCheck check;
 
-    PublicAddressService(PublicAddressRepository addresses, @Value("${app.public-base-url}") String initialAddress) {
+    PublicAddressService(PublicAddressRepository addresses, ConnectivityCheck check,
+            @Value("${app.public-base-url}") String initialAddress) {
         this.addresses = addresses;
+        this.check = check;
         this.initialAddress = initialAddress.strip();
     }
 
@@ -32,10 +35,12 @@ class PublicAddressService {
             value = browser.getScheme() + "://" + value + (browser.getPort() == -1 ? "" : ":" + browser.getPort());
         }
         addresses.save(origin(value));
+        check.invalidate();
     }
 
     void follow() {
         addresses.save(null);
+        check.invalidate();
     }
 
     private static URI origin(String value) {

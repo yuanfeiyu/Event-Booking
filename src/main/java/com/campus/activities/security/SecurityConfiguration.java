@@ -19,7 +19,7 @@ class SecurityConfiguration {
         return http
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/", "/readyz", "/assets/**", "/activities/**",
-                                "/registration/**", "/attendance/*")
+                                "/registration/**", "/attendance/*", "/connectivity/*")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/registration/*", "/attendance/*").permitAll()
                         .requestMatchers("/error").permitAll()

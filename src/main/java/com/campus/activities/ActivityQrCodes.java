@@ -28,7 +28,10 @@ public class ActivityQrCodes {
     }
 
     public ResponseEntity<byte[]> image(String route, String publicId) throws IOException, WriterException {
-        String address = publicAddress.link(route, publicId);
+        return image(publicAddress.link(route, publicId));
+    }
+
+    public ResponseEntity<byte[]> image(String address) throws IOException, WriterException {
         var matrix = new QRCodeWriter().encode(address, BarcodeFormat.QR_CODE, 320, 320,
                 Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M));
         var image = new ByteArrayOutputStream();

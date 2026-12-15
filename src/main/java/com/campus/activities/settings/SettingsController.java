@@ -13,11 +13,13 @@ class SettingsController {
 
     private final PublicAddressService addresses;
     private final PublicAddress current;
+    private final ConnectivityCheck check;
     private final String runtime;
 
-    SettingsController(PublicAddressService addresses, PublicAddress current, Environment environment) {
+    SettingsController(PublicAddressService addresses, PublicAddress current, ConnectivityCheck check, Environment environment) {
         this.addresses = addresses;
         this.current = current;
+        this.check = check;
         this.runtime = environment.matchesProfiles("docker-demo") ? "Docker 演示环境" : "本地运行";
     }
 
@@ -30,6 +32,12 @@ class SettingsController {
             model.addAttribute("input", current.fixed());
         }
         return "admin/settings";
+    }
+
+    @PostMapping("/admin/settings/connectivity")
+    String generate(Model model) {
+        model.addAttribute("test", check.generate(token -> current.link("connectivity", token)));
+        return settings(model);
     }
 
     @PostMapping("/admin/settings")

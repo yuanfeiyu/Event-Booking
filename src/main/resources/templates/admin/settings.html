@@ -33,6 +33,21 @@
         </form>
         <p class="muted">更改会立即应用到所有活动，后台仍使用当前浏览器地址。换网后请重新分享链接和二维码，旧截图可能失效。</p>
     </section>
+    <section class="panel activity-form form-stack connection-panel">
+        <h2>手机连通性测试</h2>
+        <p class="muted">手机和电脑连接同一 Wi-Fi 后扫码，测试码 5 分钟内有效。收到访问请求只表示链接已打开。</p>
+        <div class="form-stack" th:if="${test}" th:data-check-url="${test.url()}"
+             th:data-status="@{/admin/settings/connectivity/{token}(token=${test.token()})}">
+            <img width="220" height="220" alt="手机连通性测试码"
+                 th:src="@{/admin/settings/connectivity/{token}/qr.png(token=${test.token()})}">
+            <strong role="status">等待手机访问</strong>
+            <div class="page-actions"><button class="button button-secondary" type="button">复制测试链接</button></div>
+        </div>
+        <form method="post" th:action="@{/admin/settings/connectivity}">
+            <button type="submit" class="button button-primary" th:text="${test == null ? '生成测试码' : '重新生成测试码'}"></button>
+        </form>
+    </section>
 </main>
+<script th:src="@{/assets/connectivity.js}"></script>
 </body>
 </html>
