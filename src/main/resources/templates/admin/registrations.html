@@ -8,7 +8,7 @@
         <h1>报名管理</h1>
         <a th:if="${activity != null}" th:href="@{/admin/registrations}">查看全部活动</a>
     </div>
-    <form class="panel activity-filters" id="roster-filter" th:action="@{/admin/registrations}" th:object="${filter}" method="get">
+    <form class="panel activity-filters" th:action="@{/admin/registrations}" th:object="${filter}" method="get">
         <th:block th:if="${activity != null}">
             <input type="hidden" th:field="*{activityId}">
             <h2 th:text="${activity.title()}"></h2>
@@ -38,6 +38,16 @@
             <h2 th:text="|报名名单 · 共 ${roster.count()} 条|"></h2>
             <span class="muted">北京时间</span>
         </div>
+        <form id="roster-filter" th:action="@{/admin/registrations}" method="get">
+            <input type="hidden" name="activityId" th:value="${filter.activityId()}">
+            <input type="hidden" name="title" th:value="${filter.title()}">
+            <input type="hidden" name="name" th:value="${filter.name()}">
+            <input type="hidden" name="mobile" th:value="${filter.mobile()}">
+            <input type="hidden" name="collegeId" th:value="${filter.collegeId()}">
+            <input type="hidden" name="fromDate" th:value="${filter.fromDate()}">
+            <input type="hidden" name="toDate" th:value="${filter.toDate()}">
+            <input type="hidden" name="attended" th:value="${filter.attended()}">
+        </form>
         <div th:replace="~{fragments/roster :: list(${activity == null})}"></div>
     </section>
 </main>

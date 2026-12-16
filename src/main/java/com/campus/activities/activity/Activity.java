@@ -35,6 +35,10 @@ public record Activity(
         return publishedAt == null && time.isBefore(registrationDeadline);
     }
 
+    public boolean availableForAttendanceManagement() {
+        return publishedAt != null && !deleted;
+    }
+
     boolean canSharePosterAt(LocalDateTime time) {
         return !deleted && publishedAt != null && time.isBefore(endsAt);
     }

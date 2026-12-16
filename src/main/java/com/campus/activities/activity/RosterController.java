@@ -41,7 +41,7 @@ class RosterController {
     @GetMapping("/admin/activities/{id}/attendance")
     String attendance(@PathVariable long id, @RequestParam(required = false) Boolean attended,
             @RequestParam(defaultValue = "1") int page, Model model) {
-        var activity = activities.findActive(id).filter(item -> item.publishedAt() != null)
+        var activity = activities.findActive(id).filter(Activity::availableForAttendanceManagement)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var result = roster.search(RosterFilter.forActivity(id, attended, page));
         model.addAttribute("activeSection", "attendance");

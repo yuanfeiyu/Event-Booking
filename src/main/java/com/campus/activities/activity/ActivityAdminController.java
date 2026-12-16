@@ -45,7 +45,7 @@ class ActivityAdminController {
     @GetMapping("/admin/attendance")
     String chooseActivity(Model model) {
         model.addAttribute("activeSection", "attendance");
-        model.addAttribute("items", activities.list().stream().filter(a -> a.publishedAt() != null).toList());
+        model.addAttribute("items", activities.list().stream().filter(Activity::availableForAttendanceManagement).toList());
         return "admin/choose-activity";
     }
 

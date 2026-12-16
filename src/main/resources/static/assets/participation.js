@@ -6,11 +6,13 @@ document.addEventListener("submit", async event => {
     const submit = form.querySelector("button[type=submit]");
     if (submit.disabled) return;
     const notice = form.querySelector("[data-network-error]");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
     submit.disabled = true;
     notice.hidden = true;
     try {
         const response = await fetch(form.action, {
-            method: "POST", body: new URLSearchParams(new FormData(form)), redirect: "error"
+            method: "POST", signal: controller.signal, body: new URLSearchParams(new FormData(form)), redirect: "error"
         });
         if (response.status === 403) {
             notice.textContent = "页面已过期，请刷新页面后重试。";
@@ -30,6 +32,7 @@ document.addEventListener("submit", async event => {
         notice.textContent = "未能确认提交结果，请检查网络后重试。重复提交不会新增记录。";
         notice.hidden = false;
     } finally {
+        clearTimeout(timeout);
         submit.disabled = false;
     }
 });

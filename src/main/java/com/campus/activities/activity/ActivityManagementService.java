@@ -44,8 +44,20 @@ class ActivityManagementService {
         if (locked.isEmpty()) {
             return new EditResult(EditStatus.MISSING, 0);
         }
-        var previous = locked.get();
-        if (!ActivitySchedule.of(previous).equals(details.schedule()) && activities.hasAttendance(activityId)) {
+        var result = validateEdit(activityId, ActivitySchedule.of(locked.get()), details);
+        if (result.status() == EditStatus.ACCEPTED) {
+            activities.update(activityId, details, materials);
+        }
+        return result;
+    }
+
+    EditResult previewEdit(Activity previous, ActivityDetails details) {
+        var schedule = new ActivitySchedule(previous.startsAt(), previous.endsAt(), previous.registrationDeadline());
+        return validateEdit(previous.id(), schedule, details);
+    }
+
+    private EditResult validateEdit(long activityId, ActivitySchedule previous, ActivityDetails details) {
+        if (!previous.equals(details.schedule()) && activities.hasAttendance(activityId)) {
             return new EditResult(EditStatus.SCHEDULE_LOCKED, 0);
         }
 
@@ -54,14 +66,13 @@ class ActivityManagementService {
             return new EditResult(EditStatus.CAPACITY_TOO_LOW, registered);
         }
 
-        activities.update(activityId, details, materials);
-        return new EditResult(EditStatus.UPDATED, registered);
+        return new EditResult(EditStatus.ACCEPTED, registered);
     }
 
     enum PublishResult { PUBLISHED, DEADLINE_PASSED, ALREADY_PUBLISHED, MISSING }
 
     enum EditStatus {
-        UPDATED,
+        ACCEPTED,
         MISSING,
         SCHEDULE_LOCKED,
         CAPACITY_TOO_LOW

@@ -53,13 +53,7 @@ class ActivityFormController {
         var types = activities.types();
         var materials = ActivityFormValidator.validateAndReadMaterials(form, types, errors);
         if (previous != null && !errors.hasErrors()) {
-            if (form.capacity() < previous.registrationCount()) {
-                capacityError(errors, previous.registrationCount());
-            }
-            var existing = new ActivitySchedule(previous.startsAt(), previous.endsAt(), previous.registrationDeadline());
-            if (!existing.equals(form.schedule()) && activities.hasAttendance(previous.id())) {
-                scheduleError(errors);
-            }
+            applyEditResult(management.previewEdit(previous, form.details()), errors);
         }
         if (errors.hasErrors()) {
             model.addAttribute("types", types);
@@ -121,17 +115,22 @@ class ActivityFormController {
         var materials = ActivityFormValidator.validateAndReadMaterials(form, types, errors);
         if (!errors.hasErrors()) {
             var result = management.update(id, form.details(), materials);
-            switch (result.status()) {
-                case UPDATED -> {
-                    redirect.addFlashAttribute("notice", "活动修改已保存。");
-                    return "redirect:/admin/activities/" + id;
-                }
-                case MISSING -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-                case SCHEDULE_LOCKED -> scheduleError(errors);
-                case CAPACITY_TOO_LOW -> capacityError(errors, result.registrationCount());
+            applyEditResult(result, errors);
+            if (!errors.hasErrors()) {
+                redirect.addFlashAttribute("notice", "活动修改已保存。");
+                return "redirect:/admin/activities/" + id;
             }
         }
         return editPage(requireNonDeletedActivity(id), form, types, model);
+    }
+
+    private static void applyEditResult(ActivityManagementService.EditResult result, BindingResult errors) {
+        switch (result.status()) {
+            case ACCEPTED -> { }
+            case MISSING -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            case SCHEDULE_LOCKED -> scheduleError(errors);
+            case CAPACITY_TOO_LOW -> capacityError(errors, result.registrationCount());
+        }
     }
 
     private static void capacityError(BindingResult errors, long count) {

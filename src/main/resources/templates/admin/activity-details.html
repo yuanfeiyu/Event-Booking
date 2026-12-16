@@ -21,7 +21,7 @@
     </div>
     <p class="notice" th:if="${activity.deleted()}" role="status">活动已删除，报名和签到历史仍可核对。</p>
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
-    <th:block th:if="${canSharePoster}">
+    <th:block th:if="${activity.availableForAttendanceManagement()}">
         <p th:replace="~{fragments/activity :: address-warning}"></p>
     </th:block>
     <section class="panel picker-row" id="activity-summary" th:if="${summary != null}">
