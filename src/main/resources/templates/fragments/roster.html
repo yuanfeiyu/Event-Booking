@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="list(crossActivity)">
+<div th:fragment="list(crossActivity)" th:with="manage=${activeSection != 'registrations' and activity != null}">
     <div class="panel empty-state" th:if="${roster.entries().isEmpty()}">
         <p th:text="${activeSection == null ? '还没有报名记录。' : '暂无符合条件的记录。'}"></p>
     </div>
@@ -10,8 +10,9 @@
             <thead>
             <tr>
                 <th th:if="${crossActivity}">活动 · 单场名单</th>
-                <th>姓名</th><th>手机号</th><th>学院</th><th>报名时间</th><th>签到状态</th>
+                <th>姓名</th><th>手机号</th><th>学院</th><th>报名时间</th><th>签到状态</th><th>签到方式</th>
                 <th th:unless="${crossActivity}">首次签到时间</th>
+                <th th:if="${manage}">操作</th>
             </tr>
             </thead>
             <tbody>
@@ -28,8 +29,16 @@
                 <td data-label="报名时间" th:text="${#temporals.format(entry.registeredAt(), 'yyyy年MM月dd日 HH:mm:ss')}"></td>
                 <td data-label="签到状态"><span class="status" th:classappend="${checked != null} ? 'status-open'"
                            th:text="${checked == null ? '未签到' : '已签到'}"></span></td>
+                <td data-label="签到方式" th:text="${checked == null ? '—' : (entry.manual() ? '管理员补签' : '扫码签到')}"></td>
                 <td data-label="首次签到时间" th:unless="${crossActivity}"
                     th:text="${checked == null ? '—' : #temporals.format(checked, 'yyyy年MM月dd日 HH:mm:ss')}"></td>
+                <td data-label="操作" th:if="${manage}" class="correction-actions"
+                    th:data-url="@{/admin/activities/{activity}/attendance/registrations/{id}(activity=${entry.activityId()},id=${entry.id()})}"
+                    th:data-version="${entry.revision()}" th:data-registered="${entry.registeredAt().toString()}">
+                    <button type="button" th:unless="${activity.deleted()}" th:data-action="${checked == null ? 'MANUAL' : 'REVOKE'}"
+                            th:text="${checked == null ? '手动补签' : '撤销签到'}"></button>
+                    <button type="button" data-action="HISTORY">操作历史</button>
+                </td>
             </tr>
             </tbody>
         </table>
@@ -42,6 +51,32 @@
         <button th:if="${roster.current() < roster.pages()}" class="button button-secondary button-small" form="roster-filter"
                 type="submit" name="page" th:value="${roster.current() + 1}">下一页</button>
     </nav>
+    <dialog th:if="${manage}" id="correction" th:data-now="${roster.serverMillis()}" aria-labelledby="correction-title"
+            th:data-start="${activity.startsAt().toString()}" th:data-end="${activity.endsAt().toString()}"
+            th:data-open="${activity.startsAt().minusMinutes(30).toString()}">
+        <button type="button" data-close aria-label="关闭">×</button>
+        <h2 id="correction-title"></h2>
+        <p class="muted" th:text="${activity.title()}"></p>
+        <p id="participant"></p>
+        <ol id="timeline"></ol>
+        <form class="form-stack" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" name="revision">
+            <input type="hidden" name="action">
+            <label class="field" id="arrival-field">实际到场时间（北京时间）
+                <input name="arrival" type="datetime-local" step="1" required>
+            </label>
+            <p id="revoke-message" class="notice error">撤销后将恢复为未签到，操作历史仍会保留。</p>
+            <label class="field">操作原因
+                <textarea name="reason" required maxlength="200" rows="3" placeholder="请填写原因，最多 200 字"></textarea>
+            </label>
+            <div class="page-actions">
+                <button type="button" class="button button-secondary" data-close>取消</button>
+                <button type="submit" class="button"></button>
+            </div>
+        </form>
+        <p class="field-error" role="alert" id="correction-error"></p>
+    </dialog>
     <script defer th:src="@{/assets/roster.js}"></script>
 </div>
 </body>

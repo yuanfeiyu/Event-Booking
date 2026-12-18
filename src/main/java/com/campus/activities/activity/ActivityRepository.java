@@ -161,7 +161,7 @@ class ActivityRepository implements ActivityAccess {
                 SELECT EXISTS (
                     SELECT 1
                     FROM activity_registrations r
-                    JOIN activity_attendances s ON s.registration_id = r.id
+                    JOIN attendance_history s ON s.registration_id = r.id
                     WHERE r.activity_id = :id
                 )
                 """)

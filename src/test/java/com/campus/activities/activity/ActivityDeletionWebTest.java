@@ -46,6 +46,9 @@ class ActivityDeletionWebTest {
     @MockitoBean
     private Clock clock;
 
+    @Autowired
+    protected com.campus.activities.attendance.AttendanceTokens tokens;
+
     @BeforeEach
     void setTime() {
         at("2026-12-10T03:00:00Z");
@@ -192,7 +195,8 @@ class ActivityDeletionWebTest {
     }
 
     private MockHttpServletRequestBuilder attendance(ActivityLinks activity, String mobile) {
-        return post(activity.attendance()).with(csrf()).param("mobile", mobile);
+        return post(activity.attendance()).with(csrf())
+                .param("token", tokens.sign(activity.attendance().substring("/attendance/".length()), clock.instant())).param("mobile", mobile);
     }
 
     private ActivityLinks createActivity(boolean published) throws Exception {

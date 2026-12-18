@@ -52,6 +52,9 @@ class ActivityEditingWebTest {
     @MockitoBean
     private Clock clock;
 
+    @Autowired
+    protected com.campus.activities.attendance.AttendanceTokens tokens;
+
     @BeforeEach
     void setTime() {
         at("2026-12-10T03:00:00Z");
@@ -138,7 +141,8 @@ class ActivityEditingWebTest {
                 .andExpect(content().string(containsString("报名成功")));
         at("2026-12-10T05:31:12Z");
         web.perform(post(links.registration().replace("/registration/", "/attendance/"))
-                        .with(csrf()).param("mobile", "13800004201"))
+                        .with(csrf()).param("token", tokens.sign(links.registration().substring("/registration/".length()), clock.instant()))
+                        .param("mobile", "13800004201"))
                 .andExpect(content().string(containsString("签到成功")));
         assertThat(adminPage(links.edit())).contains("举办时间和报名截止时间已固定",
                 precise.start(), precise.end(), precise.deadline());

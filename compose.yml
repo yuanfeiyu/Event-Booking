@@ -7,6 +7,7 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: docker-demo
+      ACTIVITY_ATTENDANCE_SIGNING_KEY: ${ACTIVITY_ATTENDANCE_SIGNING_KEY:-}
       ACTIVITY_PORT: "8080"
       ACTIVITY_DB_URL: jdbc:mysql://mysql:3306/campus_activities?allowPublicKeyRetrieval=true
       ACTIVITY_DB_USER: campus_activity

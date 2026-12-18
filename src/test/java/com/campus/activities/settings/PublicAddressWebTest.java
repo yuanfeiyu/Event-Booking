@@ -65,8 +65,9 @@ class PublicAddressWebTest extends ActivityWebTestSupport {
         web.perform(get(copy).with(user("admin").roles("ADMIN")))
                 .andExpect(jsonPath("$.url").value(origin + poster));
         assertThat(readQrDestination(get(poster + "/registration-qr.png"))).isEqualTo(origin + "/registration/" + publicId);
+        at("2026-12-10T05:30:00Z");
         assertThat(readQrDestination(get(details + "/attendance-qr.png").with(user("admin").roles("ADMIN"))))
-                .isEqualTo(origin + "/attendance/" + publicId);
+                .isEqualTo(origin + "/attendance/" + publicId + "?token=" + signedToken(publicId));
 
         at("2026-12-10T08:00:00Z");
         assertThat(activityRow(adminListPage(title), title)).contains("查看海报").doesNotContain("复制海报链接");

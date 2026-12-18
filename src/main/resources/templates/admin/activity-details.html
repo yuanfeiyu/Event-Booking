@@ -13,7 +13,7 @@
                th:href="@{/activities/{id}(id=${activity.publicId()})}">查看海报</a>
             <button th:replace="~{fragments/activity :: copy-poster(${canSharePoster})}"></button>
             <a th:if="${activity.publishedAt() != null}" class="button button-primary"
-               th:href="@{/admin/activities/{id}/attendance-qr.png(id=${activity.id()})}">打开签到二维码</a>
+               th:href="@{/admin/activities/{id}/attendance/screen?view=code(id=${activity.id()})}">打开签到二维码</a>
             <a th:if="${activity.publishedAt() != null}" class="button button-secondary"
                th:href="@{/admin/activities/{id}/attendance(id=${activity.id()})}">核对签到</a>
             <a class="button button-danger" th:href="@{/admin/activities/{id}/delete(id=${activity.id()})}">删除活动</a>

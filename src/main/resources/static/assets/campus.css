@@ -338,3 +338,18 @@ progress::-webkit-progress-value { background:var(--primary) }
     .report-range nav a { padding:6px 8px }
     .report-range .field input { padding-inline:5px }
 }
+
+#rotation { display:block; font-variant-numeric:tabular-nums; color:var(--muted) }
+.projection.code-only #live { grid-template-columns:min(90vw,72vh); justify-content:center }
+.projection.code-only .projection-info { display:none }
+.correction-actions button { white-space:nowrap }
+.correction-actions [data-action=REVOKE] { color:var(--danger) }
+#correction { width:min(92vw,480px); border:0; border-radius:18px; padding:26px; color:var(--ink); overflow-wrap:anywhere }
+#correction::backdrop { background:#0f172a70 }
+#correction > button { float:right; font-size:24px; line-height:1 }
+#correction p { margin-top:10px }
+#correction .form-stack { margin-top:18px }
+#correction .page-actions { justify-content:flex-end }
+#timeline { list-style:none; padding:0; color:var(--muted) }
+#timeline li { padding:8px 14px; border-left:3px solid var(--line); margin-top:12px }
+#timeline strong { color:var(--ink) }

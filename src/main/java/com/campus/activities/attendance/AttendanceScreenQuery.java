@@ -2,6 +2,7 @@ package com.campus.activities.attendance;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 
 import com.campus.activities.AttendanceSummary;
@@ -21,15 +22,16 @@ class AttendanceScreenQuery {
 
     Optional<Snapshot> read(long id) {
         return activities.publishedAttendance(id).map(activity -> {
-            var now = CampusTime.now(clock);
+            var instant = clock.instant();
+            var now = CampusTime.at(instant);
             var window = AttendanceWindow.at(activity.start(), activity.end(), now);
             var target = window == AttendanceWindow.NOT_STARTED
                     ? AttendanceWindow.opensAt(activity.start()) : activity.end();
-            return new Snapshot(activity.title(), activity.publicId(), window,
+            return new Snapshot(activity.title(), activity.publicId(), window, instant,
                     Math.max(0, Duration.between(now, target).toMillis()), activity.summary());
         });
     }
 
-    record Snapshot(String title, String publicId, AttendanceWindow window, long remainingMs,
+    record Snapshot(String title, String publicId, AttendanceWindow window, Instant instant, long remainingMs,
             AttendanceSummary summary) {}
 }

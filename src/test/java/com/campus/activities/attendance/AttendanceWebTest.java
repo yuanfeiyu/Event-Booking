@@ -34,19 +34,20 @@ class AttendanceWebTest extends ActivityWebTestSupport {
                 .andExpect(content().string(containsString("未签到")))
                 .andReturn().getResponse().getContentAsString();
         String qrPath = rosterPath + "/attendance-qr.png";
-        assertThat(roster).contains("href=\"" + qrPath + "\"");
+        assertThat(roster).contains("href=\"" + rosterPath + "/attendance/screen?view=code\"");
         web.perform(get(qrPath)).andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", endsWith("/login")));
+        at("2026-12-10T05:30:00Z");
         byte[] qr = web.perform(get(qrPath).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("image/png"))
                 .andReturn().getResponse().getContentAsByteArray();
         String scanned = decodeQr(qr);
-        assertThat(scanned).isEqualTo("http://campus.test:8080" + attendancePath(registration));
+        assertThat(scanned).isEqualTo("http://campus.test:8080" + attendancePath(registration) + "?token=" + signedToken(registration));
 
         at("2026-12-10T05:30:00Z");
         String path = URI.create(scanned).getPath();
-        web.perform(get(path)).andExpect(status().isOk())
+        web.perform(get(path + "?" + URI.create(scanned).getQuery())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("提交签到")))
                 .andExpect(content().string(not(containsString("签到参与人"))));
         web.perform(submitAttendance(path, "13800001235")).andExpect(status().isOk())
@@ -143,6 +144,26 @@ class AttendanceWebTest extends ActivityWebTestSupport {
                 .andExpect(content().string(not(containsString("2026年12月10日 13:42:15"))))
                 .andReturn().getResponse().getContentAsString();
         assertThat(roster).containsOnlyOnce("只签到一次").containsOnlyOnce("2026年12月10日 13:31:12");
+    }
+
+    @Test
+    void tokenExpiresExactlyOnTheBoundaryAndIsBoundToOneActivity() throws Exception {
+        String registration = publishAndOpenRegistration("动态码-" + UUID.randomUUID(), 2);
+        String path = attendancePath(registration);
+        web.perform(submitRegistration(registration, "边界测试", "13800001235", "1"));
+        at("2026-12-10T05:30:00Z");
+        String first = signedToken(path);
+        at("2026-12-10T05:30:29.999999Z");
+        web.perform(get(path).param("token", first)).andExpect(content().string(containsString("提交签到")));
+        at("2026-12-10T05:30:30Z");
+        web.perform(get(path)).andExpect(content().string(not(containsString("提交签到"))));
+        for (String invalid : List.of(first, "", signedToken("other"), first + "x")) {
+            web.perform(post(path).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                    .param("mobile", "13800001235").param("token", invalid))
+                    .andExpect(content().string(containsString("重新扫描")))
+                    .andExpect(content().string(not(containsString("提交签到"))));
+        }
+        web.perform(submitAttendance(path, "13800001235")).andExpect(content().string(containsString("签到成功")));
     }
 
     private String adminRosterPath(String title) throws Exception {

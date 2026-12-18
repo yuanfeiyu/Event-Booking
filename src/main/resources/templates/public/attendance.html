@@ -23,9 +23,11 @@
         </dl>
         <form th:if="${showForm}" class="form-stack participation-form" method="post"
               th:action="@{/attendance/{id}(id=${activity.publicId()})}" th:object="${attendance}">
+            <input type="hidden" name="token" th:value="${token}">
+            <p role="status" th:data-expiry="${remaining}"></p>
             <label class="field">
                 <span>报名手机号</span>
-                <input type="tel" maxlength="11" placeholder="请输入 11 位手机号" th:field="*{mobile}" autocomplete="tel-national" inputmode="numeric"
+                <input type="tel" maxlength="11" placeholder="请输入 11 位手机号" th:field="*{mobile}" autocomplete="off" inputmode="numeric"
                        th:errorclass="invalid" required>
                 <small class="field-error" th:errors="*{mobile}"></small>
             </label>

@@ -53,7 +53,7 @@ class RosterWebTest extends ActivityWebTestSupport {
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(missing).contains("已报名 22 人", "已签到 1 人", "未签到 21 人", "138****0000", "上一页",
-                details + "/attendance-qr.png").doesNotContain("138****0021", "138****0020");
+                details + "/attendance/screen?view=code").doesNotContain("138****0021", "138****0020");
         String present = web.perform(get(path).param("attended", "true").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(present).contains("已报名 22 人", "未签到 21 人", "138****0021", "2026年12月10日 13:31:12")

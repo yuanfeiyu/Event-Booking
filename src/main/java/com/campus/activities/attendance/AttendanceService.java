@@ -54,6 +54,7 @@ class AttendanceService {
         }
 
         attendances.checkIn(registrationId.get(), now);
+        attendances.log(registrationId.get(), "SCAN", now, now, null, null);
         return new Result(Outcome.CHECKED_IN, now);
     }
 

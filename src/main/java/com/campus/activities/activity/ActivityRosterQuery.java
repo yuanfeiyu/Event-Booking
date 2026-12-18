@@ -1,5 +1,6 @@
 package com.campus.activities.activity;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -21,9 +22,18 @@ class ActivityRosterQuery {
             LEFT JOIN activity_attendances s ON s.registration_id = r.id
             """;
 
+    private static final String HISTORY = """
+            (SELECT h.action_type FROM attendance_history h WHERE h.registration_id = r.id
+             ORDER BY h.id DESC LIMIT 1) AS action_type,
+            (SELECT COALESCE(MAX(h.id), 0) FROM attendance_history h WHERE h.registration_id = r.id) AS revision
+            """;
+
     private final JdbcClient database;
 
-    ActivityRosterQuery(JdbcClient database) {
+    private final Clock clock;
+
+    ActivityRosterQuery(JdbcClient database, Clock clock) {
+        this.clock = clock;
         this.database = database;
     }
 
@@ -89,20 +99,21 @@ class ActivityRosterQuery {
         long current = Math.clamp(filter.page() == null ? 1L : filter.page(), 1L, pages);
         var entries = database.sql("""
                 SELECT r.id, a.id AS activity_id, a.title, r.participant_name, r.mobile, c.name AS college_name,
-                       r.registered_at, s.checked_in_at
-                """ + source + " ORDER BY r.registered_at DESC, r.id DESC LIMIT :size OFFSET :offset")
+                       r.registered_at, s.checked_in_at,
+                """ + HISTORY + source + " ORDER BY r.registered_at DESC, r.id DESC LIMIT :size OFFSET :offset")
                 .params(params).param("size", PAGE_SIZE).param("offset", (current - 1) * PAGE_SIZE)
                 .query((row, n) -> new Entry(row.getLong("id"), row.getLong("activity_id"), row.getString("title"),
                         row.getString("participant_name"), MainlandMobile.mask(row.getString("mobile")),
                         row.getString("college_name"), row.getObject("registered_at", LocalDateTime.class),
-                        row.getObject("checked_in_at", LocalDateTime.class))).list();
-        return new Roster(entries, history ? null : totals, count, current, pages);
+                        row.getObject("checked_in_at", LocalDateTime.class), row.getLong("revision"),
+                        "MANUAL".equals(row.getString("action_type")))).list();
+        return new Roster(entries, history ? null : totals, count, current, pages, clock.instant().toEpochMilli());
     }
 
     record College(long id, String name) {}
 
-    record Roster(List<Entry> entries, AttendanceSummary summary, long count, long current, long pages) {}
+    record Roster(List<Entry> entries, AttendanceSummary summary, long count, long current, long pages, long serverMillis) {}
 
     record Entry(long id, long activityId, String title, String name, String maskedMobile, String collegeName,
-            LocalDateTime registeredAt, LocalDateTime checkedInAt) {}
+            LocalDateTime registeredAt, LocalDateTime checkedInAt, long revision, boolean manual) {}
 }

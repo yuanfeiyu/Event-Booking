@@ -39,7 +39,7 @@ class AttendanceScreenWebTest extends ActivityWebTestSupport {
                 .andExpect(jsonPath("$.absent").value(1)).andReturn().getResponse().getContentAsString();
         assertThat(open).doesNotContain("不应投影", "13800117788");
         String path = registration.replace("/registration/", "/attendance/");
-        assertThat(destination(open)).isEqualTo("http://campus.test:8080" + path);
+        assertThat(destination(open)).isEqualTo("http://campus.test:8080" + path + "?token=" + signedToken(path));
         web.perform(post(details + "/edit").with(admin).with(csrf())
                         .param("title", title).param("venue", "报告厅").param("typeId", "1")
                         .param("description", "改期测试").param("capacity", "4")
@@ -53,7 +53,7 @@ class AttendanceScreenWebTest extends ActivityWebTestSupport {
         web.perform(submitAttendance(path, "13800117788"));
         String updated = web.perform(get(state).with(admin)).andExpect(jsonPath("$.rate").value("100.00%"))
                 .andExpect(jsonPath("$.attended").value(1)).andReturn().getResponse().getContentAsString();
-        assertThat(destination(updated)).isEqualTo("http://192.168.1.98:18080" + path);
+        assertThat(destination(updated)).isEqualTo("http://192.168.1.98:18080" + path + "?token=" + signedToken(path));
         at("2026-12-10T08:00:00Z");
         web.perform(get(state).with(admin)).andExpect(jsonPath("$.window").value("ENDED"))
                 .andExpect(jsonPath("$.qr").doesNotExist());

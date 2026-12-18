@@ -1,7 +1,8 @@
 (() => {
+    if (new URLSearchParams(location.search).get('view') === 'code') document.body.classList.add('code-only');
     const el = id => document.getElementById(id);
     const code = el('code');
-    let request, deadline, timer, stopped = false;
+    let rotation, request, deadline, timer, stopped = false;
     const text = (id, value) => { el(id).textContent = value; };
 
     function clearScreen(message) {
@@ -24,10 +25,21 @@
             refresh();
             return;
         }
+        if (!code.hidden) {
+            const left = rotation - performance.now();
+            if (left <= 0) {
+                code.hidden = true;
+                code.removeAttribute('src');
+                text('rotation', '');
+                refresh();
+            } else {
+                text('rotation', Math.ceil(left / 1000) + ' 秒后刷新');
+            }
+        }
         const seconds = Math.ceil(remaining / 1000);
         const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
         text('countdown', time.map(part => String(part).padStart(2, '0')).join(':'));
-        timer = setTimeout(tick, Math.min(remaining, 1000));
+        timer = setTimeout(tick, Math.min(remaining, 250));
     }
 
     function show(data, requestedAt) {
@@ -48,8 +60,11 @@
         text('caption', data.registered && !data.absent ? '全部到场' : '到场率');
         el('progress').value = data.registered ? data.attended / data.registered : 0;
         el('local').hidden = !open || !data.localOnly;
-        code.hidden = !open;
-        if (open) {
+        rotation = requestedAt + data.refreshMs;
+        text('rotation', '');
+        code.hidden = !open || rotation <= performance.now();
+        if (open && code.hidden) setTimeout(refresh, 100);
+        if (!code.hidden) {
             const source = 'data:image/png;base64,' + data.qr;
             if (code.src !== source) code.src = source;
         } else {

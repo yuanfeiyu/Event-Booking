@@ -31,7 +31,10 @@ public abstract class ActivityWebTestSupport {
     protected MockMvc web;
 
     @MockitoBean
-    private Clock clock;
+    protected Clock clock;
+
+    @Autowired
+    protected com.campus.activities.attendance.AttendanceTokens tokens;
 
     @BeforeEach
     protected void setTime() {
@@ -45,7 +48,11 @@ public abstract class ActivityWebTestSupport {
     }
 
     protected MockHttpServletRequestBuilder submitAttendance(String path, String mobile) {
-        return post(path).with(csrf()).param("mobile", mobile);
+        return post(path).with(csrf()).param("token", signedToken(path)).param("mobile", mobile);
+    }
+
+    protected String signedToken(String path) {
+        return tokens.sign(path.substring(path.lastIndexOf('/') + 1), clock.instant());
     }
 
     protected String publishAndOpenRegistration(String title, int capacity) throws Exception {

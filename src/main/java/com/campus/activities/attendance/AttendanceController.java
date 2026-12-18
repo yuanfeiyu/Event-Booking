@@ -1,7 +1,11 @@
 package com.campus.activities.attendance;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
+
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.campus.activities.CampusTime;
 import com.campus.activities.activity.Activity;
@@ -25,17 +29,19 @@ class AttendanceController {
     private final ActivityAccess activities;
     private final AttendanceService attendance;
     private final Clock clock;
+    private final AttendanceTokens tokens;
 
-    AttendanceController(ActivityAccess activities, AttendanceService attendance, Clock clock) {
+    AttendanceController(ActivityAccess activities, AttendanceService attendance, Clock clock, AttendanceTokens tokens) {
+        this.tokens = tokens;
         this.activities = activities;
         this.attendance = attendance;
         this.clock = clock;
     }
 
     @GetMapping("/attendance/{publicId}")
-    String attendance(@PathVariable String publicId, Model model) {
+    String attendance(@PathVariable String publicId, @RequestParam(required = false) String token, Model model) {
         model.addAttribute("attendance", new AttendanceForm(null));
-        return attendancePage(activities.findPublished(publicId), model);
+        return attendancePage(activities.findPublished(publicId), token, model);
     }
 
     @PostMapping("/attendance/{publicId}")
@@ -43,7 +49,11 @@ class AttendanceController {
             @PathVariable String publicId,
             @Valid @ModelAttribute("attendance") AttendanceForm form,
             BindingResult errors,
+            @RequestParam(required = false) String token, @RequestAttribute Instant receivedAt,
             Model model) {
+        if (!tokens.valid(publicId, token, receivedAt)) {
+            return attendancePage(activities.findPublished(publicId), null, model);
+        }
         if (!errors.hasErrors()) {
             var result = attendance.checkIn(publicId, form.mobile());
             switch (result.outcome()) {
@@ -60,18 +70,25 @@ class AttendanceController {
                 case UNAVAILABLE -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             }
         }
-        return attendancePage(activities.findPublished(publicId), model);
+        return attendancePage(activities.findPublished(publicId), token, model);
     }
 
-    private String attendancePage(Optional<Activity> published, Model model) {
+    private String attendancePage(Optional<Activity> published, String token, Model model) {
         Activity activity = published.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        var now = CampusTime.now(clock);
+        var instant = clock.instant();
+        var now = CampusTime.at(instant);
         var status = AttendanceWindow.at(activity.startsAt(), activity.endsAt(), now);
 
         model.addAttribute("activity", activity);
         model.addAttribute("status", status);
         model.addAttribute("attendanceOpensAt", AttendanceWindow.opensAt(activity.startsAt()));
-        model.addAttribute("showForm", status == AttendanceWindow.OPEN && !model.containsAttribute("attendanceNotice"));
+        boolean valid = tokens.valid(activity.publicId(), token, instant);
+        boolean open = status == AttendanceWindow.OPEN && !model.containsAttribute("attendanceNotice");
+        if (open && !valid) model.addAttribute("attendanceProblem", "签到二维码已过期或无效，请重新扫描现场二维码。");
+        model.addAttribute("showForm", open && valid);
+        model.addAttribute("token", token);
+        model.addAttribute("remaining", Math.min(AttendanceTokens.remaining(instant),
+                java.time.Duration.between(now, activity.endsAt()).toMillis()));
         return "public/attendance";
     }
 }

@@ -22,8 +22,10 @@ class AttendanceScreenController {
     private final AttendanceScreenQuery query;
     private final ActivityQrCodes codes;
     private final PublicAddress address;
+    private final AttendanceTokens tokens;
 
-    AttendanceScreenController(AttendanceScreenQuery query, ActivityQrCodes codes, PublicAddress address) {
+    AttendanceScreenController(AttendanceScreenQuery query, ActivityQrCodes codes, PublicAddress address, AttendanceTokens tokens) {
+        this.tokens = tokens;
         this.query = query;
         this.codes = codes;
         this.address = address;
@@ -41,12 +43,13 @@ class AttendanceScreenController {
         var result = requirePublished(id);
         String qr = null;
         if (result.window() == AttendanceWindow.OPEN) {
-            qr = Base64.getEncoder().encodeToString(codes.png(address.link("attendance", result.publicId())));
+            qr = Base64.getEncoder().encodeToString(codes.png(address.link("attendance", result.publicId())
+                    + "?token=" + tokens.sign(result.publicId(), result.instant())));
         }
         var summary = result.summary();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new State(
                 result.title(), result.window(), result.remainingMs(), summary.registered(), summary.attended(),
-                summary.absent(), summary.rate(), qr, address.localOnly()));
+                summary.absent(), summary.rate(), qr, AttendanceTokens.remaining(result.instant()), address.localOnly()));
     }
 
     private AttendanceScreenQuery.Snapshot requirePublished(long id) {
@@ -54,5 +57,5 @@ class AttendanceScreenController {
     }
 
     record State(String title, AttendanceWindow window, long remainingMs, long registered, long attended,
-            long absent, String rate, String qr, boolean localOnly) {}
+            long absent, String rate, String qr, long refreshMs, boolean localOnly) {}
 }
